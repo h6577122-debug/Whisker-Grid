@@ -1,0 +1,174 @@
+<resources>
+    <string name="app_name">Whisker Grid</string>
+    <string name="tagline">Teka-teki logika kucing santai untuk waktu rehat</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Beranda</string>
+    <string name="nav_chapters">Bab</string>
+    <string name="nav_daily">Harian</string>
+    <string name="nav_shop">Toko</string>
+    <string name="nav_settings">Setelan</string>
+    <string name="profile_title">Profil Kamu</string>
+
+    <!-- Home -->
+    <string name="home_play">Main</string>
+    <string name="home_continue_level">Lanjut Level %1$d</string>
+    <string name="home_daily_title">Teka-teki Harian</string>
+    <string name="home_daily_done">Selesai hari ini</string>
+    <string name="home_daily_ready">Papan baru siap</string>
+    <string name="home_zen_title">Zen Tanpa Batas</string>
+    <string name="home_zen_subtitle">Main santai, tanpa batas salah</string>
+    <string name="home_chapters_title">Peta Bab</string>
+    <string name="home_chapters_subtitle">%1$d / %2$d level selesai</string>
+    <string name="home_streak_format">Rekor %1$d hari</string>
+    <string name="home_paws_format">%1$d cakar</string>
+    <string name="home_yarn_format">%1$d benang</string>
+
+    <!-- Gameplay -->
+    <string name="game_level_title">Level %1$d</string>
+    <string name="game_daily_title">Papan Harian</string>
+    <string name="game_zen_title">Mode Zen</string>
+    <string name="game_zen_badge">Zen</string>
+    <string name="game_tier_format">Tingkat %1$d · %2$dx%2$d</string>
+    <string name="game_cats_left">Belum ditandai</string>
+    <string name="game_mistakes">Kesalahan</string>
+    <string name="game_moves">Langkah</string>
+    <string name="game_moves_format">%1$d langkah</string>
+    <string name="game_safe_progress">%1$d/%2$d aman</string>
+    <string name="game_mode_reveal">Buka</string>
+    <string name="game_mode_flag">Tandai Kucing</string>
+    <string name="game_hint">Petunjuk</string>
+    <string name="game_hint_free">Gratis</string>
+    <string name="game_hint_ad_badge">IKLAN</string>
+    <string name="game_hint_limit_reached">Batas petunjuk tercapai untuk papan ini</string>
+    <string name="game_hint_unavailable">Petunjuk bonus tidak tersedia saat ini</string>
+    <string name="game_hint_none_left">Tidak ada petunjuk tersisa di papan ini</string>
+    <string name="game_setting_up">Menyiapkan ubin nyaman…</string>
+    <string name="game_sweep_callout">Sapu bersih! +%1$d ubin aman</string>
+    <string name="game_ok">OK</string>
+    <string name="game_pause">Jeda</string>
+    <string name="game_resume">Lanjutkan</string>
+    <string name="game_restart">Ulangi Level</string>
+    <string name="game_quit_home">Kembali ke Beranda</string>
+    <string name="game_next_level">Level Berikutnya</string>
+    <string name="game_retry">Coba Lagi</string>
+    <string name="game_revive">Kesempatan Kedua</string>
+    <string name="game_revive_subtitle">Hapus kesalahan &amp; lanjutkan (1/level)</string>
+    <string name="game_won_title">Sempurna!</string>
+    <string name="game_lost_title">Kucing Terkejut!</string>
+    <string name="game_won_subtitle">Semua ubin aman terbuka</string>
+    <string name="game_lost_subtitle">Kesempatan habis</string>
+    <string name="game_yarn_earned">+%1$d benang didapat</string>
+
+    <!-- 5-Step FTUE Tutorial -->
+    <string name="game_tutorial_tap">Langkah 1/5: Ketuk ubin berbintang untuk membuka petunjuk pertama.</string>
+    <string name="game_tutorial_read">Langkah 2/5: Setiap angka menunjukkan jumlah kucing yang menyentuh ubin itu.</string>
+    <string name="game_tutorial_flag">Langkah 3/5: Aktifkan Tandai Kucing (atau tekan lama) untuk menandai kucing.</string>
+    <string name="game_tutorial_chord">Langkah 4/5: Ketuk ganda angka yang lengkap untuk membuka ubin sekitarnya.</string>
+    <string name="game_tutorial_hint">Langkah 5/5: Buntu? Ketuk Petunjuk kapan saja untuk penjelasan logika.</string>
+    <string name="game_tutorial_got_it">Mengerti</string>
+
+    <!-- Hint Reason Templates -->
+    <string name="hint_opening_safe">Awal yang bagus — ubin ini dijamin aman!</string>
+    <string name="hint_remove_wrong_flag">Periksa tanda ini — ubin ini sebenarnya aman.</string>
+    <string name="hint_direct_all_safe">Angka %1$d ini sudah menyentuh %1$d kucing, jadi ubin ini aman.</string>
+    <string name="hint_direct_all_cats">Angka %1$d ini hanya punya %2$d kotak tersisa — tandai kucing di sini!</string>
+    <string name="hint_subset_safe">Membandingkan dua petunjuk dekat menunjukkan ubin ini aman.</string>
+    <string name="hint_subset_cat">Dua petunjuk bertetangga mengharuskan ada kucing di sini.</string>
+    <string name="hint_overlap_safe">Petunjuk tumpang tindih sudah mencakup kucing; ubin ini aman.</string>
+    <string name="hint_overlap_cat">Tumpang tindih dua petunjuk memaksa kucing berada di sini.</string>
+    <string name="hint_global_safe">Semua kucing tersembunyi sudah ditandai — ubin ini aman!</string>
+    <string name="hint_global_cat">Semua ubin tertutup yang tersisa menyembunyikan kucing terakhir.</string>
+    <string name="hint_contradiction_safe">Menganggap ada kucing di sini memicu konflik, jadi ubin ini aman.</string>
+    <string name="hint_contradiction_cat">Menganggap ubin ini aman memicu konflik — tandai kucing di sini!</string>
+    <string name="hint_tiebreak_safe">Pratinjau: ubin tertutup ini aman untuk melanjutkan.</string>
+    <string name="hint_tiebreak_cat">Pratinjau: seekor kucing mengantuk bersembunyi di sini.</string>
+
+    <!-- Accessibility -->
+    <string name="cd_cell_covered">Baris %1$d, kolom %2$d, ubin tertutup</string>
+    <string name="cd_cell_flagged">Baris %1$d, kolom %2$d, kucing ditandai</string>
+    <string name="cd_cell_cat">Baris %1$d, kolom %2$d, kucing tersembunyi terbuka</string>
+    <string name="cd_cell_revealed_zero">Baris %1$d, kolom %2$d, ubin aman kosong, nol kucing di dekatnya</string>
+    <string name="cd_cell_revealed_number">Baris %1$d, kolom %2$d, ubin aman, %3$d kucing di dekatnya</string>
+    <string name="cd_opening_spot">Ubin awal aman yang disarankan</string>
+    <string name="cd_unlimited_tries">Kesempatan tanpa batas</string>
+    <string name="cd_dismiss_hint">Tutup petunjuk</string>
+    <string name="cd_back">Kembali</string>
+    <string name="cd_yarn_icon">Saldo benang</string>
+    <string name="cd_paw_icon">Peringkat cakar</string>
+    <string name="cd_settings">Buka setelan</string>
+
+    <!-- Daily -->
+    <string name="daily_subtitle">Papan deterministik yang sama untuk semua setiap hari UTC</string>
+    <string name="daily_play">Main Papan Hari Ini</string>
+    <string name="daily_replay">Ulang Papan Hari Ini</string>
+    <string name="daily_attempts_left">%1$d dari %2$d percobaan tersisa</string>
+    <string name="daily_no_attempts_left">Tidak ada percobaan harian tersisa hari ini. Kembali besok!</string>
+    <string name="daily_streak_title">Rekor saat ini</string>
+    <string name="daily_best_streak">Terbaik: %1$d hari</string>
+    <string name="daily_double_reward">Gandakan Benang (+%1$d)</string>
+    <string name="daily_reward_claimed">Bonus benang sudah diklaim hari ini</string>
+    <string name="daily_repair_streak">Perbaiki Rekor (1/minggu)</string>
+    <string name="daily_bonus_toast">+%1$d benang bonus diklaim!</string>
+    <string name="daily_streak_repaired_toast">Rekor harian diperbaiki!</string>
+    <string name="daily_ad_unavailable_toast">Video hadiah tidak tersedia saat ini</string>
+
+    <!-- Shop -->
+    <string name="shop_title">Butik Kucing</string>
+    <string name="shop_subtitle">Kosmetik dan petunjuk hanya dengan benang hasil main — tanpa pembelian uang asli.</string>
+    <string name="shop_skins_header">Tema Kucing</string>
+    <string name="shop_equipped">Dipakai</string>
+    <string name="shop_equip">Pakai</string>
+    <string name="shop_hints_header">Isi Ulang Petunjuk</string>
+    <string name="shop_buy_hint_pack">3 Petunjuk</string>
+    <string name="shop_free_hints_balance">Kamu punya %1$d petunjuk gratis</string>
+    <string name="shop_achievements_header">Pencapaian</string>
+
+    <!-- Settings & Privacy -->
+    <string name="settings_title">Setelan</string>
+    <string name="settings_audio_haptics">Suara &amp; Getar</string>
+    <string name="settings_sound">Efek Suara</string>
+    <string name="settings_sound_desc">Dengkuran kucing lembut, meongan, dan suara nyaman</string>
+    <string name="settings_music">Audio Sekitar</string>
+    <string name="settings_music_desc">Preferensi nada tenang</string>
+    <string name="settings_haptics">Getaran</string>
+    <string name="settings_haptics_desc">Ketukan lembut saat membuka, menandai, dan menang</string>
+    <string name="settings_accessibility">Aksesibilitas</string>
+    <string name="settings_dark_mode">Tema</string>
+    <string name="settings_color_blind">Palet Ramah Buta Warna</string>
+    <string name="settings_color_blind_desc">Bentuk kontras tinggi dan warna angka berbeda</string>
+    <string name="settings_reduce_motion">Kurangi Gerakan</string>
+    <string name="settings_reduce_motion_desc">Transisi tenang tanpa konfeti atau getaran</string>
+    <string name="settings_privacy_section">Privasi &amp; Data</string>
+    <string name="settings_consent_title">Privasi &amp; Iklan</string>
+    <string name="settings_consent_desc">Pilih apakah iklan personal opsional diizinkan. Nonaktif secara default.</string>
+    <string name="settings_consent_ads">Iklan Personal</string>
+    <string name="settings_consent_analytics">Analitik Lokal</string>
+    <string name="settings_consent_analytics_desc">Tanpa data pribadi. Data tetap di perangkat.</string>
+    <string name="settings_privacy_options">Opsi Privasi</string>
+    <string name="settings_privacy_summary">Kebijakan Privasi</string>
+    <string name="settings_privacy_summary_body">Whisker Grid menyimpan papan, progres, dan setelan secara lokal di perangkat. Tanpa akun, email, atau pembelian uang asli. Iklan melalui Unity Ads (ramah keluarga dan tidak dipersonalisasi kecuali dipilih di Opsi Privasi).</string>
+    <string name="settings_privacy_terms_note">Dengan bermain Anda menyetujui permainan lokal ramah keluarga dengan hadiah iklan opsional.</string>
+    <string name="settings_reset_install_id">Atur Ulang ID</string>
+    <string name="settings_local_id_format">ID lokal: %1$s…</string>
+    <string name="settings_stats_title">Statistik</string>
+    <string name="settings_stat_cleared">Selesai</string>
+    <string name="settings_stat_cats">Kucing ketemu</string>
+    <string name="settings_stat_streak">Rekor terbaik</string>
+    <string name="settings_stat_avg_time">Waktu rata2</string>
+    <string name="settings_recent_boards">Papan terbaru</string>
+    <string name="settings_recent_paws_format">%1$d cakar · %2$s</string>
+    <string name="settings_recent_retry">Ulang</string>
+    <string name="settings_version">Whisker Grid v1.0 · Didukung Iklan · Tanpa IAP</string>
+
+    <!-- Toasts -->
+    <string name="toast_install_id_reset">ID lokal diatur ulang</string>
+    <string name="toast_equipped">%1$s dipakai!</string>
+    <string name="toast_unlocked_sticker">Stiker %1$s terbuka!</string>
+    <string name="toast_unlocked_frame">Bingkai %1$s terbuka!</string>
+    <string name="toast_need_more_yarn">Kumpulkan lebih banyak benang untuk membuka %1$s</string>
+    <string name="toast_hints_added">+3 petunjuk ditambahkan!</string>
+    <string name="toast_not_enough_yarn">Benang tidak cukup</string>
+    <string name="toast_privacy_updated">Preferensi privasi diperbarui</string>
+    <string name="toast_privacy_unavailable">Opsi privasi tidak diperlukan di wilayahmu</string>
+</resources>

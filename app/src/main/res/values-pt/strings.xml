@@ -1,0 +1,174 @@
+<resources>
+    <string name="app_name">Whisker Grid</string>
+    <string name="tagline">Quebra-cabeças lógicos aconchegantes com gatinhos</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Início</string>
+    <string name="nav_chapters">Capítulos</string>
+    <string name="nav_daily">Diário</string>
+    <string name="nav_shop">Loja</string>
+    <string name="nav_settings">Ajustes</string>
+    <string name="profile_title">Seu Perfil</string>
+
+    <!-- Home -->
+    <string name="home_play">Jogar</string>
+    <string name="home_continue_level">Continuar Nível %1$d</string>
+    <string name="home_daily_title">Desafio Diário</string>
+    <string name="home_daily_done">Concluído hoje</string>
+    <string name="home_daily_ready">Novo tabuleiro pronto</string>
+    <string name="home_zen_title">Zen Infinito</string>
+    <string name="home_zen_subtitle">Jogo relaxado, sem limite de erros</string>
+    <string name="home_chapters_title">Mapa de Capítulos</string>
+    <string name="home_chapters_subtitle">%1$d / %2$d níveis concluídos</string>
+    <string name="home_streak_format">Sequência de %1$d dias</string>
+    <string name="home_paws_format">%1$d patas</string>
+    <string name="home_yarn_format">%1$d novelos</string>
+
+    <!-- Gameplay -->
+    <string name="game_level_title">Nível %1$d</string>
+    <string name="game_daily_title">Tabuleiro Diário</string>
+    <string name="game_zen_title">Modo Zen</string>
+    <string name="game_zen_badge">Zen</string>
+    <string name="game_tier_format">Nível %1$d · %2$dx%2$d</string>
+    <string name="game_cats_left">Sem marcação</string>
+    <string name="game_mistakes">Erros</string>
+    <string name="game_moves">Jogadas</string>
+    <string name="game_moves_format">%1$d jogadas</string>
+    <string name="game_safe_progress">%1$d/%2$d seguras</string>
+    <string name="game_mode_reveal">Revelar</string>
+    <string name="game_mode_flag">Marcar Gato</string>
+    <string name="game_hint">Dica</string>
+    <string name="game_hint_free">Grátis</string>
+    <string name="game_hint_ad_badge">ANÚN.</string>
+    <string name="game_hint_limit_reached">Limite de dicas atingido para este tabuleiro</string>
+    <string name="game_hint_unavailable">Sem dica bônus disponível agora</string>
+    <string name="game_hint_none_left">Nenhuma dica restante neste tabuleiro</string>
+    <string name="game_setting_up">Preparando peças aconchegantes…</string>
+    <string name="game_sweep_callout">Varredura! +%1$d peças seguras</string>
+    <string name="game_ok">OK</string>
+    <string name="game_pause">Pausa</string>
+    <string name="game_resume">Continuar</string>
+    <string name="game_restart">Reiniciar nível</string>
+    <string name="game_quit_home">Voltar ao início</string>
+    <string name="game_next_level">Próximo Nível</string>
+    <string name="game_retry">Tentar novamente</string>
+    <string name="game_revive">Segunda Chance</string>
+    <string name="game_revive_subtitle">Remove o erro e continua (1/nível)</string>
+    <string name="game_won_title">Vitória Perfeita!</string>
+    <string name="game_lost_title">Gatinhos Assustados!</string>
+    <string name="game_won_subtitle">Todas as peças seguras reveladas</string>
+    <string name="game_lost_subtitle">Você ficou sem tentativas</string>
+    <string name="game_yarn_earned">+%1$d novelos ganhos</string>
+
+    <!-- 5-Step FTUE Tutorial -->
+    <string name="game_tutorial_tap">Passo 1/5: Toque na peça com estrela para abrir suas primeiras pistas.</string>
+    <string name="game_tutorial_read">Passo 2/5: Cada número mostra quantos gatinhos tocam aquela peça.</string>
+    <string name="game_tutorial_flag">Passo 3/5: Mude para Marcar Gato (ou pressione) para marcar um gatinho.</string>
+    <string name="game_tutorial_chord">Passo 4/5: Toque duas vezes em um número satisfeito para abrir vizinhas.</string>
+    <string name="game_tutorial_hint">Passo 5/5: Travou? Toque em Dica para ver a lógica passo a passo.</string>
+    <string name="game_tutorial_got_it">Entendi</string>
+
+    <!-- Hint Reason Templates -->
+    <string name="hint_opening_safe">Ótimo começo — esta peça é garantidamente segura!</string>
+    <string name="hint_remove_wrong_flag">Confira esta bandeira — este espaço na verdade é seguro.</string>
+    <string name="hint_direct_all_safe">Este %1$d já toca %1$d gato(s), então esta peça é segura.</string>
+    <string name="hint_direct_all_cats">Este %1$d só tem %2$d espaço(s) oculto(s) — marque um gato aqui!</string>
+    <string name="hint_subset_safe">Comparar duas pistas próximas mostra que esta peça é segura.</string>
+    <string name="hint_subset_cat">Duas pistas vizinhas forçam um gato nesta peça.</string>
+    <string name="hint_overlap_safe">Pistas sobrepostas já contabilizam os gatos; esta peça é segura.</string>
+    <string name="hint_overlap_cat">A sobreposição entre estas pistas força um gato aqui.</string>
+    <string name="hint_global_safe">Todos os gatos ocultos já estão marcados — esta peça é segura!</string>
+    <string name="hint_global_cat">Todas as peças ocultas restantes escondem os últimos gatos.</string>
+    <string name="hint_contradiction_safe">Supor um gato aqui cria conflito; esta peça é segura.</string>
+    <string name="hint_contradiction_cat">Supor peça segura cria conflito — marque um gato aqui!</string>
+    <string name="hint_tiebreak_safe">Prévia: esta peça oculta é segura para continuar.</string>
+    <string name="hint_tiebreak_cat">Prévia: um gatinho dormindo está escondido aqui.</string>
+
+    <!-- Accessibility -->
+    <string name="cd_cell_covered">Linha %1$d, coluna %2$d, peça coberta</string>
+    <string name="cd_cell_flagged">Linha %1$d, coluna %2$d, gato marcado</string>
+    <string name="cd_cell_cat">Linha %1$d, coluna %2$d, gato oculto revelado</string>
+    <string name="cd_cell_revealed_zero">Linha %1$d, coluna %2$d, peça segura vazia, zero gatos perto</string>
+    <string name="cd_cell_revealed_number">Linha %1$d, coluna %2$d, peça segura, %3$d gatos perto</string>
+    <string name="cd_opening_spot">Peça inicial segura recomendada</string>
+    <string name="cd_unlimited_tries">Tentativas ilimitadas</string>
+    <string name="cd_dismiss_hint">Fechar dica</string>
+    <string name="cd_back">Voltar</string>
+    <string name="cd_yarn_icon">Saldo de novelos</string>
+    <string name="cd_paw_icon">Avaliação de patas</string>
+    <string name="cd_settings">Abrir ajustes</string>
+
+    <!-- Daily -->
+    <string name="daily_subtitle">O mesmo tabuleiro determinístico para todos a cada dia UTC</string>
+    <string name="daily_play">Jogar tabuleiro de hoje</string>
+    <string name="daily_replay">Rejogar tabuleiro de hoje</string>
+    <string name="daily_attempts_left">%1$d de %2$d tentativas restantes</string>
+    <string name="daily_no_attempts_left">Sem tentativas diárias hoje. Volte amanhã!</string>
+    <string name="daily_streak_title">Sequência atual</string>
+    <string name="daily_best_streak">Melhor: %1$d dias</string>
+    <string name="daily_double_reward">Dobrar novelos (+%1$d)</string>
+    <string name="daily_reward_claimed">Bônus de novelos resgatado hoje</string>
+    <string name="daily_repair_streak">Reparar sequência (1/semana)</string>
+    <string name="daily_bonus_toast">+%1$d novelos bônus resgatados!</string>
+    <string name="daily_streak_repaired_toast">Sequência diária reparada!</string>
+    <string name="daily_ad_unavailable_toast">Vídeo de recompensa indisponível no momento</string>
+
+    <!-- Shop -->
+    <string name="shop_title">Boutique Felina</string>
+    <string name="shop_subtitle">Cosméticos e dicas apenas com novelos ganhos — sem compras reais.</string>
+    <string name="shop_skins_header">Visuais de Gatinho</string>
+    <string name="shop_equipped">Equipado</string>
+    <string name="shop_equip">Equipar</string>
+    <string name="shop_hints_header">Recargas de Dicas</string>
+    <string name="shop_buy_hint_pack">3 Dicas</string>
+    <string name="shop_free_hints_balance">Você tem %1$d dicas grátis</string>
+    <string name="shop_achievements_header">Conquistas</string>
+
+    <!-- Settings & Privacy -->
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_audio_haptics">Feedback</string>
+    <string name="settings_sound">Efeitos Sonoros</string>
+    <string name="settings_sound_desc">Ronronados, miados suaves e sons aconchegantes</string>
+    <string name="settings_music">Áudio Ambiente</string>
+    <string name="settings_music_desc">Preferência de tom tranquilo</string>
+    <string name="settings_haptics">Vibração</string>
+    <string name="settings_haptics_desc">Toques suaves ao revelar, marcar e vencer</string>
+    <string name="settings_accessibility">Acessibilidade</string>
+    <string name="settings_dark_mode">Tema</string>
+    <string name="settings_color_blind">Paleta para Daltonismo</string>
+    <string name="settings_color_blind_desc">Formas de alto contraste e cores distintas</string>
+    <string name="settings_reduce_motion">Reduzir Movimento</string>
+    <string name="settings_reduce_motion_desc">Transições suaves sem confete ou tremor</string>
+    <string name="settings_privacy_section">Privacidade e Dados</string>
+    <string name="settings_consent_title">Privacidade e Anúncios</string>
+    <string name="settings_consent_desc">Escolha se anúncios personalizados opcionais são permitidos. Desligado por padrão.</string>
+    <string name="settings_consent_ads">Anúncios Personalizados</string>
+    <string name="settings_consent_analytics">Análise Local</string>
+    <string name="settings_consent_analytics_desc">Sem dados pessoais. Eventos ficam no dispositivo.</string>
+    <string name="settings_privacy_options">Opções de Privacidade</string>
+    <string name="settings_privacy_summary">Política de Privacidade</string>
+    <string name="settings_privacy_summary_body">Whisker Grid armazena seus tabuleiros, progresso e ajustes localmente. Sem conta, e-mail ou compras reais. Os anúncios usam Unity Ads (classificação livre e não personalizados salvo opção em Opções de Privacidade).</string>
+    <string name="settings_privacy_terms_note">Ao jogar você concorda com jogo local seguro para famílias com recompensas opcionais por anúncios.</string>
+    <string name="settings_reset_install_id">Redefinir ID</string>
+    <string name="settings_local_id_format">ID local: %1$s…</string>
+    <string name="settings_stats_title">Estatísticas</string>
+    <string name="settings_stat_cleared">Concluídos</string>
+    <string name="settings_stat_cats">Gatos achados</string>
+    <string name="settings_stat_streak">Melhor seq.</string>
+    <string name="settings_stat_avg_time">Tempo méd.</string>
+    <string name="settings_recent_boards">Tabuleiros recentes</string>
+    <string name="settings_recent_paws_format">%1$d patas · %2$s</string>
+    <string name="settings_recent_retry">Repetir</string>
+    <string name="settings_version">Whisker Grid v1.0 · Com anúncios · Sem compras</string>
+
+    <!-- Toasts -->
+    <string name="toast_install_id_reset">ID local redefinido</string>
+    <string name="toast_equipped">%1$s equipado!</string>
+    <string name="toast_unlocked_sticker">Adesivo %1$s desbloqueado!</string>
+    <string name="toast_unlocked_frame">Moldura %1$s desbloqueada!</string>
+    <string name="toast_need_more_yarn">Ganhe mais novelos para desbloquear %1$s</string>
+    <string name="toast_hints_added">+3 dicas adicionadas!</string>
+    <string name="toast_not_enough_yarn">Novelos insuficientes</string>
+    <string name="toast_privacy_updated">Preferências de privacidade atualizadas</string>
+    <string name="toast_privacy_unavailable">Opções de privacidade não exigidas na sua região</string>
+</resources>

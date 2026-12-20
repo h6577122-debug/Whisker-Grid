@@ -1,0 +1,6 @@
+{
+  "name": "Whisker Grid",
+  "description": "A cozy cat-themed logic grid puzzle where every board is a deduction puzzle.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

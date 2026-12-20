@@ -1,0 +1,174 @@
+<resources>
+    <string name="app_name">Whisker Grid</string>
+    <string name="tagline">Cozy cat logic puzzles for every coffee break</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_chapters">Chapters</string>
+    <string name="nav_daily">Daily</string>
+    <string name="nav_shop">Shop</string>
+    <string name="nav_settings">Settings</string>
+    <string name="profile_title">Your Profile</string>
+
+    <!-- Home -->
+    <string name="home_play">Play</string>
+    <string name="home_continue_level">Continue Level %1$d</string>
+    <string name="home_daily_title">Daily Puzzle</string>
+    <string name="home_daily_done">Completed Today</string>
+    <string name="home_daily_ready">New Board Ready</string>
+    <string name="home_zen_title">Endless Zen</string>
+    <string name="home_zen_subtitle">Relaxed play, no mistake limit</string>
+    <string name="home_chapters_title">Chapter Map</string>
+    <string name="home_chapters_subtitle">%1$d / %2$d levels cleared</string>
+    <string name="home_streak_format">%1$d day streak</string>
+    <string name="home_paws_format">%1$d paws</string>
+    <string name="home_yarn_format">%1$d yarn</string>
+
+    <!-- Gameplay -->
+    <string name="game_level_title">Level %1$d</string>
+    <string name="game_daily_title">Daily Board</string>
+    <string name="game_zen_title">Zen Mode</string>
+    <string name="game_zen_badge">Zen</string>
+    <string name="game_tier_format">Tier %1$d · %2$dx%2$d</string>
+    <string name="game_cats_left">Unflagged</string>
+    <string name="game_mistakes">Mistakes</string>
+    <string name="game_moves">Moves</string>
+    <string name="game_moves_format">%1$d moves</string>
+    <string name="game_safe_progress">%1$d/%2$d safe</string>
+    <string name="game_mode_reveal">Reveal</string>
+    <string name="game_mode_flag">Flag Cat</string>
+    <string name="game_hint">Hint</string>
+    <string name="game_hint_free">Free</string>
+    <string name="game_hint_ad_badge">AD</string>
+    <string name="game_hint_limit_reached">Hint limit reached for this board</string>
+    <string name="game_hint_unavailable">No bonus hint available right now</string>
+    <string name="game_hint_none_left">No hints left to suggest on this board</string>
+    <string name="game_setting_up">Setting up cozy tiles…</string>
+    <string name="game_sweep_callout">Cozy sweep! +%1$d safe tiles</string>
+    <string name="game_ok">OK</string>
+    <string name="game_pause">Pause</string>
+    <string name="game_resume">Resume</string>
+    <string name="game_restart">Restart Level</string>
+    <string name="game_quit_home">Back to Home</string>
+    <string name="game_next_level">Next Level</string>
+    <string name="game_retry">Retry</string>
+    <string name="game_revive">Second Chance</string>
+    <string name="game_revive_subtitle">Clear mistake &amp; continue (1/level)</string>
+    <string name="game_won_title">Purrfect Clear!</string>
+    <string name="game_lost_title">Cats Spooked!</string>
+    <string name="game_won_subtitle">Every safe tile uncovered</string>
+    <string name="game_lost_subtitle">You ran out of gentle tries</string>
+    <string name="game_yarn_earned">+%1$d yarn earned</string>
+
+    <!-- 5-Step FTUE Tutorial -->
+    <string name="game_tutorial_tap">Step 1/5: Tap the starred tile to open your first clue pocket.</string>
+    <string name="game_tutorial_read">Step 2/5: Each number shows how many hidden cats touch that tile.</string>
+    <string name="game_tutorial_flag">Step 3/5: Switch to Flag Cat (or long-press) to mark a suspected cat.</string>
+    <string name="game_tutorial_chord">Step 4/5: Double-tap a satisfied number to reveal its remaining safe neighbors.</string>
+    <string name="game_tutorial_hint">Step 5/5: Stuck? Tap Hint anytime for a step-by-step logic explanation.</string>
+    <string name="game_tutorial_got_it">Got it</string>
+
+    <!-- Hint Reason Templates (W10) -->
+    <string name="hint_opening_safe">Great starting spot — this tile is guaranteed safe!</string>
+    <string name="hint_remove_wrong_flag">Double-check this flag — this cozy spot is actually safe.</string>
+    <string name="hint_direct_all_safe">This %1$d already touches %1$d cat(s), so this tile is safe.</string>
+    <string name="hint_direct_all_cats">This %1$d only has %2$d hidden spot(s) left — flag a cat here!</string>
+    <string name="hint_subset_safe">Comparing two nearby clues shows this outer tile must be safe.</string>
+    <string name="hint_subset_cat">Two neighboring clues squeeze a cat into this tile.</string>
+    <string name="hint_overlap_safe">Overlapping clues account for the cat(s), leaving this tile safe.</string>
+    <string name="hint_overlap_cat">Overlap between these two clues forces a cat here.</string>
+    <string name="hint_global_safe">All hidden cats on the board are flagged — this tile is safe!</string>
+    <string name="hint_global_cat">Every remaining hidden tile must hide one of the last cats.</string>
+    <string name="hint_contradiction_safe">Assuming a cat here creates a clue conflict, so this tile is safe.</string>
+    <string name="hint_contradiction_cat">Assuming this tile is safe creates a clue conflict — flag a cat here!</string>
+    <string name="hint_tiebreak_safe">Reveal preview: this hidden tile is safe to continue.</string>
+    <string name="hint_tiebreak_cat">Reveal preview: a sleepy cat is hiding under this tile.</string>
+
+    <!-- Accessibility -->
+    <string name="cd_cell_covered">Row %1$d, column %2$d, covered tile</string>
+    <string name="cd_cell_flagged">Row %1$d, column %2$d, flagged cat</string>
+    <string name="cd_cell_cat">Row %1$d, column %2$d, hidden cat revealed</string>
+    <string name="cd_cell_revealed_zero">Row %1$d, column %2$d, empty safe tile, zero cats nearby</string>
+    <string name="cd_cell_revealed_number">Row %1$d, column %2$d, safe tile, %3$d cats nearby</string>
+    <string name="cd_opening_spot">Recommended safe opening tile</string>
+    <string name="cd_unlimited_tries">Unlimited gentle tries</string>
+    <string name="cd_dismiss_hint">Dismiss hint</string>
+    <string name="cd_back">Go back</string>
+    <string name="cd_yarn_icon">Yarn balance</string>
+    <string name="cd_paw_icon">Paw rating</string>
+    <string name="cd_settings">Open settings</string>
+
+    <!-- Daily -->
+    <string name="daily_subtitle">Same deterministic board for everyone each UTC day</string>
+    <string name="daily_play">Play Today\'s Board</string>
+    <string name="daily_replay">Replay Today\'s Board</string>
+    <string name="daily_attempts_left">%1$d of %2$d attempts left</string>
+    <string name="daily_no_attempts_left">No daily attempts left today. Come back tomorrow!</string>
+    <string name="daily_streak_title">Current Streak</string>
+    <string name="daily_best_streak">Best: %1$d days</string>
+    <string name="daily_double_reward">Double Daily Yarn (+%1$d)</string>
+    <string name="daily_reward_claimed">Bonus yarn claimed today</string>
+    <string name="daily_repair_streak">Repair Streak (1/week)</string>
+    <string name="daily_bonus_toast">+%1$d bonus yarn claimed!</string>
+    <string name="daily_streak_repaired_toast">Daily streak repaired!</string>
+    <string name="daily_ad_unavailable_toast">Optional reward video unavailable right now</string>
+
+    <!-- Shop (Earned yarn only — zero IAP) -->
+    <string name="shop_title">Cat Boutique</string>
+    <string name="shop_subtitle">Cosmetics and hints bought with earned yarn only — no real-money purchases.</string>
+    <string name="shop_skins_header">Cat Token Skins</string>
+    <string name="shop_equipped">Equipped</string>
+    <string name="shop_equip">Equip</string>
+    <string name="shop_hints_header">Hint Refills</string>
+    <string name="shop_buy_hint_pack">3 Hints</string>
+    <string name="shop_free_hints_balance">You have %1$d free hints</string>
+    <string name="shop_achievements_header">Achievements</string>
+
+    <!-- Settings & Privacy -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_audio_haptics">Feedback</string>
+    <string name="settings_sound">Sound Effects</string>
+    <string name="settings_sound_desc">Cozy cat purrs, playful chirps, and gentle meows</string>
+    <string name="settings_music">Ambient Audio</string>
+    <string name="settings_music_desc">Calm lo-fi tone preference</string>
+    <string name="settings_haptics">Haptic Feedback</string>
+    <string name="settings_haptics_desc">Gentle taps on reveal, flag, and win</string>
+    <string name="settings_accessibility">Accessibility</string>
+    <string name="settings_dark_mode">Theme Mode</string>
+    <string name="settings_color_blind">Color-Blind Friendly Palette</string>
+    <string name="settings_color_blind_desc">High-contrast shapes and distinct clue hues</string>
+    <string name="settings_reduce_motion">Reduce Motion</string>
+    <string name="settings_reduce_motion_desc">Calm transitions without confetti or shakes</string>
+    <string name="settings_privacy_section">Privacy &amp; Data</string>
+    <string name="settings_consent_title">Privacy &amp; Ad Preferences</string>
+    <string name="settings_consent_desc">Choose whether optional personalized ads are allowed. Defaults to off.</string>
+    <string name="settings_consent_ads">Personalized Ads Signal</string>
+    <string name="settings_consent_analytics">Local Analytics Logging</string>
+    <string name="settings_consent_analytics_desc">No PII stored. Events remain on device when off.</string>
+    <string name="settings_privacy_options">Privacy Options</string>
+    <string name="settings_privacy_summary">Privacy Policy</string>
+    <string name="settings_privacy_summary_body">Whisker Grid stores your puzzles, progress, and settings locally on your device. No account, no email, no real-money purchases. Ads are shown only via Unity Ads (family-safe, non-personalized unless you opt in via Privacy Options). Resetting your local ID rotates the anonymous on-device identifier.</string>
+    <string name="settings_privacy_terms_note">By playing, you agree to family-safe offline play with optional ad-supported rewards.</string>
+    <string name="settings_reset_install_id">Reset ID</string>
+    <string name="settings_local_id_format">Local ID: %1$s…</string>
+    <string name="settings_stats_title">Lifetime Stats</string>
+    <string name="settings_stat_cleared">Cleared</string>
+    <string name="settings_stat_cats">Cats Found</string>
+    <string name="settings_stat_streak">Best Streak</string>
+    <string name="settings_stat_avg_time">Avg Time</string>
+    <string name="settings_recent_boards">Recent Boards</string>
+    <string name="settings_recent_paws_format">%1$d paws · %2$s</string>
+    <string name="settings_recent_retry">Retry</string>
+    <string name="settings_version">Whisker Grid v1.0 · Ads-Supported · No IAP</string>
+
+    <!-- Toasts -->
+    <string name="toast_install_id_reset">Local install ID reset</string>
+    <string name="toast_equipped">%1$s equipped!</string>
+    <string name="toast_unlocked_sticker">Unlocked %1$s sticker!</string>
+    <string name="toast_unlocked_frame">Unlocked %1$s frame!</string>
+    <string name="toast_need_more_yarn">Earn more yarn to unlock %1$s</string>
+    <string name="toast_hints_added">+3 hints added!</string>
+    <string name="toast_not_enough_yarn">Not enough yarn</string>
+    <string name="toast_privacy_updated">Privacy preferences updated</string>
+    <string name="toast_privacy_unavailable">Privacy options not required in your region</string>
+</resources>

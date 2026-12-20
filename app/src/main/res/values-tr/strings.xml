@@ -1,0 +1,174 @@
+<resources>
+    <string name="app_name">Whisker Grid</string>
+    <string name="tagline">Kahve molaları için sıcak kedi mantık bulmacaları</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Ana Sayfa</string>
+    <string name="nav_chapters">Bölümler</string>
+    <string name="nav_daily">Günlük</string>
+    <string name="nav_shop">Mağaza</string>
+    <string name="nav_settings">Ayarlar</string>
+    <string name="profile_title">Profilin</string>
+
+    <!-- Home -->
+    <string name="home_play">Oyna</string>
+    <string name="home_continue_level">Seviye %1$d Devam</string>
+    <string name="home_daily_title">Günlük Bulmaca</string>
+    <string name="home_daily_done">Bugün tamamlandı</string>
+    <string name="home_daily_ready">Yeni tahta hazır</string>
+    <string name="home_zen_title">Sonsuz Zen</string>
+    <string name="home_zen_subtitle">Rahat oyun, hata sınırı yok</string>
+    <string name="home_chapters_title">Bölüm Haritası</string>
+    <string name="home_chapters_subtitle">%1$d / %2$d seviye tamamlandı</string>
+    <string name="home_streak_format">%1$d günlük seri</string>
+    <string name="home_paws_format">%1$d pati</string>
+    <string name="home_yarn_format">%1$d yumak</string>
+
+    <!-- Gameplay -->
+    <string name="game_level_title">Seviye %1$d</string>
+    <string name="game_daily_title">Günlük Tahta</string>
+    <string name="game_zen_title">Zen Modu</string>
+    <string name="game_zen_badge">Zen</string>
+    <string name="game_tier_format">Kademe %1$d · %2$dx%2$d</string>
+    <string name="game_cats_left">İşaretsiz</string>
+    <string name="game_mistakes">Hatalar</string>
+    <string name="game_moves">Hamleler</string>
+    <string name="game_moves_format">%1$d hamle</string>
+    <string name="game_safe_progress">%1$d/%2$d güvenli</string>
+    <string name="game_mode_reveal">Aç</string>
+    <string name="game_mode_flag">Kedi İşaretle</string>
+    <string name="game_hint">İpucu</string>
+    <string name="game_hint_free">Ücretsiz</string>
+    <string name="game_hint_ad_badge">REKL.</string>
+    <string name="game_hint_limit_reached">Bu tahta için ipucu sınırına ulaşıldı</string>
+    <string name="game_hint_unavailable">Şu anda bonus ipucu yok</string>
+    <string name="game_hint_none_left">Bu tahtada kalan ipucu yok</string>
+    <string name="game_setting_up">Sıcak taşlar hazırlanıyor…</string>
+    <string name="game_sweep_callout">Harika açılış! +%1$d güvenli taş</string>
+    <string name="game_ok">Tamam</string>
+    <string name="game_pause">Duraklat</string>
+    <string name="game_resume">Devam Et</string>
+    <string name="game_restart">Yeniden Başlat</string>
+    <string name="game_quit_home">Ana Sayfaya Dön</string>
+    <string name="game_next_level">Sonraki Seviye</string>
+    <string name="game_retry">Tekrar Dene</string>
+    <string name="game_revive">İkinci Şans</string>
+    <string name="game_revive_subtitle">Hatayı temizle ve devam et (1/seviye)</string>
+    <string name="game_won_title">Mırıl Mırıl Zafer!</string>
+    <string name="game_lost_title">Kediler Ürktü!</string>
+    <string name="game_won_subtitle">Tüm güvenli taşlar açıldı</string>
+    <string name="game_lost_subtitle">Deneme hakkın bitti</string>
+    <string name="game_yarn_earned">+%1$d yumak kazanıldı</string>
+
+    <!-- 5-Step FTUE Tutorial -->
+    <string name="game_tutorial_tap">Adım 1/5: İlk ipuçlarını açmak için yıldızlı taşa dokun.</string>
+    <string name="game_tutorial_read">Adım 2/5: Her sayı çevresindeki gizli kedi sayısını gösterir.</string>
+    <string name="game_tutorial_flag">Adım 3/5: Kedi işaretlemek için Kedi İşaretle modunu aç (veya basılı tut).</string>
+    <string name="game_tutorial_chord">Adım 4/5: Tamamlanan sayıya çift dokunarak güvenli komşularını aç.</string>
+    <string name="game_tutorial_hint">Adım 5/5: Takıldın mı? Adım adım mantık açıklaması için İpucu tuşuna bas.</string>
+    <string name="game_tutorial_got_it">Anladım</string>
+
+    <!-- Hint Reason Templates -->
+    <string name="hint_opening_safe">Harika başlangıç — bu taş kesinlikle güvenli!</string>
+    <string name="hint_remove_wrong_flag">Bu işareti kontrol et — bu taş aslında güvenli.</string>
+    <string name="hint_direct_all_safe">Bu %1$d zaten %1$d kediye değiyor, bu taş güvenli.</string>
+    <string name="hint_direct_all_cats">Bu %1$d için yalnızca %2$d gizli taş kaldı — kedi işaretle!</string>
+    <string name="hint_subset_safe">İki yakın ipucunu karşılaştırmak bu taşın güvenli olduğunu gösterir.</string>
+    <string name="hint_subset_cat">İki komşu ipucu bu taşa bir kedi zorlar.</string>
+    <string name="hint_overlap_safe">Örtüşen ipuçları kedileri kapsar; bu taş güvenli.</string>
+    <string name="hint_overlap_cat">İki ipucunun kesişimi burada bir kedi zorlar.</string>
+    <string name="hint_global_safe">Tüm gizli kediler işaretlendi — bu taş güvenli!</string>
+    <string name="hint_global_cat">Kalan tüm gizli taşlar son kedileri saklıyor.</string>
+    <string name="hint_contradiction_safe">Buraya kedi varsaymak çelişki yaratır; bu taş güvenli.</string>
+    <string name="hint_contradiction_cat">Güvenli varsaymak çelişki yaratır — kedi işaretle!</string>
+    <string name="hint_tiebreak_safe">Önizleme: devam etmek için bu gizli taş güvenli.</string>
+    <string name="hint_tiebreak_cat">Önizleme: bu taşın altında uykulu bir kedi saklanıyor.</string>
+
+    <!-- Accessibility -->
+    <string name="cd_cell_covered">Satır %1$d, sütun %2$d, kapalı taş</string>
+    <string name="cd_cell_flagged">Satır %1$d, sütun %2$d, işaretli kedi</string>
+    <string name="cd_cell_cat">Satır %1$d, sütun %2$d, gizli kedi açıldı</string>
+    <string name="cd_cell_revealed_zero">Satır %1$d, sütun %2$d, boş güvenli taş, yakında kedi yok</string>
+    <string name="cd_cell_revealed_number">Satır %1$d, sütun %2$d, güvenli taş, yakında %3$d kedi var</string>
+    <string name="cd_opening_spot">Önerilen güvenli başlangıç taşı</string>
+    <string name="cd_unlimited_tries">Sınırsız deneme</string>
+    <string name="cd_dismiss_hint">İpucunu kapat</string>
+    <string name="cd_back">Geri dön</string>
+    <string name="cd_yarn_icon">Yumak bakiyesi</string>
+    <string name="cd_paw_icon">Pati puanı</string>
+    <string name="cd_settings">Ayarları aç</string>
+
+    <!-- Daily -->
+    <string name="daily_subtitle">Her UTC günü herkes için aynı deterministik tahta</string>
+    <string name="daily_play">Bugünün Tahtasını Oyna</string>
+    <string name="daily_replay">Bugünün Tahtasını Tekrar Oyna</string>
+    <string name="daily_attempts_left">%2$d denemeden %1$d tanesi kaldı</string>
+    <string name="daily_no_attempts_left">Bugün günlük deneme hakkın kalmadı. Yarın tekrar gel!</string>
+    <string name="daily_streak_title">Mevcut seri</string>
+    <string name="daily_best_streak">En iyi: %1$d gün</string>
+    <string name="daily_double_reward">Günlük Yumağı İkiye Katla (+%1$d)</string>
+    <string name="daily_reward_claimed">Bonus yumak bugün alındı</string>
+    <string name="daily_repair_streak">Seriyi Onar (haftada 1)</string>
+    <string name="daily_bonus_toast">+%1$d bonus yumak alındı!</string>
+    <string name="daily_streak_repaired_toast">Günlük seri onarıldı!</string>
+    <string name="daily_ad_unavailable_toast">Ödüllü video şu anda kullanılamıyor</string>
+
+    <!-- Shop -->
+    <string name="shop_title">Kedi Butiği</string>
+    <string name="shop_subtitle">Kozmetikler ve ipuçları sadece kazanılan yumaklarla — gerçek para yok.</string>
+    <string name="shop_skins_header">Kedi Görünümleri</string>
+    <string name="shop_equipped">Seçili</string>
+    <string name="shop_equip">Seç</string>
+    <string name="shop_hints_header">İpucu Paketleri</string>
+    <string name="shop_buy_hint_pack">3 İpucu</string>
+    <string name="shop_free_hints_balance">%1$d ücretsiz ipucun var</string>
+    <string name="shop_achievements_header">Başarımlar</string>
+
+    <!-- Settings & Privacy -->
+    <string name="settings_title">Ayarlar</string>
+    <string name="settings_audio_haptics">Ses ve Titreşim</string>
+    <string name="settings_sound">Ses Efektleri</string>
+    <string name="settings_sound_desc">Sıcak kedi mırıltıları ve yumuşak miyavlamalar</string>
+    <string name="settings_music">Ortam Sesi</string>
+    <string name="settings_music_desc">Sakin ton tercihi</string>
+    <string name="settings_haptics">Titreşim</string>
+    <string name="settings_haptics_desc">Açma, işaretleme ve kazanmada hafif titreşim</string>
+    <string name="settings_accessibility">Erişilebilirlik</string>
+    <string name="settings_dark_mode">Tema</string>
+    <string name="settings_color_blind">Renk Körü Dostu Palet</string>
+    <string name="settings_color_blind_desc">Yüksek kontrastlı şekiller ve net renkler</string>
+    <string name="settings_reduce_motion">Hareketi Azalt</string>
+    <string name="settings_reduce_motion_desc">Konfeti veya sarsıntısız sakin geçişler</string>
+    <string name="settings_privacy_section">Gizlilik ve Veri</string>
+    <string name="settings_consent_title">Gizlilik ve Reklamlar</string>
+    <string name="settings_consent_desc">İsteğe bağlı kişiselleştirilmiş reklamlara izin verilip verilmeyeceğini seçin. Varsayılan kapalıdır.</string>
+    <string name="settings_consent_ads">Kişiselleştirilmiş Reklamlar</string>
+    <string name="settings_consent_analytics">Yerel Analitik</string>
+    <string name="settings_consent_analytics_desc">Kişisel veri yok. Olaylar cihazda kalır.</string>
+    <string name="settings_privacy_options">Gizlilik Seçenekleri</string>
+    <string name="settings_privacy_summary">Gizlilik Politikası</string>
+    <string name="settings_privacy_summary_body">Whisker Grid bulmacalarını, ilerlemeni ve ayarlarını cihazda yerel olarak saklar. Hesap, e-posta veya gerçek para satışı yoktur. Reklamlar Unity Ads üzerinden aile dostu ve varsayılan olarak kişiselleştirilmemiş gösterilir.</string>
+    <string name="settings_privacy_terms_note">Oynayarak isteğe bağlı reklam destekli aile dostu yerel oyunu kabul edersiniz.</string>
+    <string name="settings_reset_install_id">Kimliği Sıfırla</string>
+    <string name="settings_local_id_format">Yerel kimlik: %1$s…</string>
+    <string name="settings_stats_title">İstatistikler</string>
+    <string name="settings_stat_cleared">Tamamlanan</string>
+    <string name="settings_stat_cats">Bulunan kedi</string>
+    <string name="settings_stat_streak">En iyi seri</string>
+    <string name="settings_stat_avg_time">Ort. süre</string>
+    <string name="settings_recent_boards">Son tahtalar</string>
+    <string name="settings_recent_paws_format">%1$d pati · %2$s</string>
+    <string name="settings_recent_retry">Tekrar</string>
+    <string name="settings_version">Whisker Grid v1.0 · Reklam Destekli · IAP Yok</string>
+
+    <!-- Toasts -->
+    <string name="toast_install_id_reset">Yerel kimlik sıfırlandı</string>
+    <string name="toast_equipped">%1$s seçildi!</string>
+    <string name="toast_unlocked_sticker">%1$s çıkartması açıldı!</string>
+    <string name="toast_unlocked_frame">%1$s çerçevesi açıldı!</string>
+    <string name="toast_need_more_yarn">%1$s için daha fazla yumak kazan</string>
+    <string name="toast_hints_added">+3 ipucu eklendi!</string>
+    <string name="toast_not_enough_yarn">Yeterli yumak yok</string>
+    <string name="toast_privacy_updated">Gizlilik tercihleri güncellendi</string>
+    <string name="toast_privacy_unavailable">Gizlilik seçenekleri bölgenizde gerekli değil</string>
+</resources>

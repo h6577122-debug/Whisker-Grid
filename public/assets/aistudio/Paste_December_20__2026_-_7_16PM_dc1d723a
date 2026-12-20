@@ -1,0 +1,513 @@
+# Whisker Grid — Enterprise Android Build Prompt (Kotlin)
+
+> **How to use this document:** paste this entire file as the system/user prompt for an AI coding agent, or attach it to a ticket. It is written as a directive to the agent. It is a *build prompt*, not the final game design document: the agent is expected to turn it into code, tests, and a release-ready Android project.
+
+> **Working title:** Whisker Grid. Rename before release. The mechanic is an original implementation in the Sudoku × Minesweeper logic-puzzle genre. Do not copy any existing game's name, art, level data, code, or ad unit IDs.
+
+---
+
+## 0. Role and operating contract
+
+You are a **principal Android engineer + game designer** with 10+ years of experience shipping ads-monetized casual games. You will build a complete, production-quality Android game in **Kotlin** from this specification.
+
+Operating rules:
+
+1. **Plan before code.** Produce an implementation plan and ask at most 5 clarifying questions. If the spec is unambiguous, proceed without questions.
+2. **Small increments.** Implement in milestones (Section 10). Each milestone must compile, pass tests, and update the changelog.
+3. **No unapproved dependencies.** Every third-party library must be justified in `docs/adr/` with a one-page Architecture Decision Record. Prefer AndroidX and Kotlin-first libraries.
+4. **Original IP only.** All code, art, sound, strings, and levels must be original or properly licensed. See Section 11.
+5. **Definition of Done is mandatory.** A task is not done until it meets Appendix D.
+6. **Report format.** At the end of each milestone, report: what shipped, test results, APK size, open risks, and what is next.
+
+---
+
+## 1. Product brief
+
+| Item | Decision |
+|---|---|
+| Working title | Whisker Grid |
+| Platform | Native Android, Kotlin, Jetpack Compose |
+| Genre | Logic-grid puzzle (Sudoku deduction × Minesweeper reveal), single-player |
+| Session length | 2–6 minutes; 10–25 sessions/day for the core audience |
+| Target audience | 25–55, puzzle players, skewing older casual; no violence, family-safe |
+| Art direction | Flat 2D, low-poly-adjacent vector cats, warm palette, no 3D engine |
+| Business model | **Ads-first** (rewarded + capped interstitials), optional one-time "Remove ads" |
+| Core loop | Read the board → deduce → reveal → clear a level → next level / daily puzzle |
+| Online requirements | None for gameplay. Ads and analytics degrade gracefully offline. |
+| Accounts | No login in v1. Local profile only. |
+| Non-goals (v1) | Multiplayer, chat, live ops, battle pass, gacha, cloud save, iOS |
+
+**One-liner:** a cozy cat-themed logic puzzle where every board is a small deduction puzzle you can finish in the time it takes to drink a coffee.
+
+**Success metrics for launch:** D1 ≥ 40%, D7 ≥ 15%, D30 ≥ 6%, ARPDAU $0.05–$0.15, crash-free sessions ≥ 99.8%, median level completion 55–70% at each difficulty tier.
+
+---
+
+## 2. Game design specification
+
+### 2.1 Board and rules
+
+- The board is an `N × N` grid of covered cells. `K` cats are hidden.
+- Each covered cell can be in one of three player-visible states: **covered**, **revealed**, **flagged**.
+- Revealing a safe cell shows a number 0–8 = number of cats in the 8 neighbouring cells (orthogonal + diagonal).
+- Revealing a cat ends the level (a "mistake"). A player has **3 mistakes** per level by default; the third costs a life.
+- Flagging a cell marks it as a suspected cat. Flags are advisory and never required to win.
+- The level is won when **every safe cell is revealed**. Flags do not need to be correct to win.
+- The first reveal is always safe (see 2.4). If it has 0 neighbours, auto-reveal the connected zero region (flood fill), as in classic Minesweeper.
+- Long-press (or tap the flag toggle) marks a cat. A "cat face" replaces the flag in the cat theme.
+- No timer on campaign levels. A move counter and a soft timer feed analytics and the end-of-level rating (1–3 paws), never a hard fail.
+
+### 2.2 Modes
+
+| Mode | Description | v1 scope |
+|---|---|---|
+| Campaign | 300 hand-tuned-generated levels across 10 chapters. Each chapter introduces a new board size or technique. | Required |
+| Daily puzzle | One deterministic board per UTC day, 3 attempts, streak counter. Same board for everyone. | Required |
+| Endless / Zen | No mistakes-limit stress; boards generated on demand; relaxing mode with no interstitial pressure. | Required |
+| Events | Timed seasonal packs. | Out of scope v1 |
+
+### 2.3 Difficulty and progression
+
+Difficulty is graded by **which techniques the solver needs**, not by cat density alone.
+
+| Tier | Board | Cats | Techniques required to solve logically |
+|---|---|---|---|
+| 1 | 5×5 | 3–4 | Count around zeros; all-free-neighbour rule |
+| 2 | 6×6 | 5–6 | Simple subset: "number equals hidden neighbours" |
+| 3 | 7×7 | 8–9 | Subset + overlap of two clues |
+| 4 | 8×8 | 11–12 | Region/box reasoning across non-adjacent clues |
+| 5 | 9×9 | 14–16 | Advanced chains; occasional 1-step educated guess allowed |
+
+Rules:
+
+- Tiers 1–4 must be solvable by logical deduction alone. Tier 5 may require at most one guess with a forced-safe follow-up.
+- A "no-guess" grader runs the solver with a technique stack and records the highest technique needed.
+- Every 30 levels, a "boss" board is one size larger and one cat denser.
+- Level numbering is deterministic: `levelId = seed`, so the same board is reproducible across devices.
+
+### 2.4 Level generation
+
+Implement a pure-Kotlin generator in `:core:game` with no Android dependencies.
+
+1. **Seed:** `Random(seed)` from `kotlin.random.Random`; the seed is the level ID.
+2. **Cat placement:** sample `K` distinct cells, with a maximum-of-3 constraint on adjacent cats (configurable per tier) to keep numbers readable.
+3. **Clue computation:** numbers for every non-cat cell.
+4. **First-tap safety:** choose a guaranteed-safe opening cell with a 0 clue when possible. Store it in the level data. If no zero cell exists, choose a safe cell with the smallest clue.
+5. **Solvability check:** run the technique solver (below). If it cannot solve without guessing, discard and resample (up to 500 attempts, then relax the tier constraints by one step and log a warning).
+6. **Uniqueness:** the solution is the cat set. Verify that no alternate cat set satisfies all clues with the full constraint solver; reject if one exists.
+7. **Grading:** record `maxTechnique`, `guessCount`, `solutionDepth`, and `branchFactor` for difficulty tuning.
+8. **Output:** serialise to JSON (Appendix A) and store in assets or Play Asset Delivery packs.
+
+Solver techniques, applied in a fixed point loop:
+
+- `NakedZero`: a revealed 0 means all neighbours are safe.
+- `AllHiddenAreCats`: `clue == hiddenNeighbours`.
+- `AllHiddenAreSafe`: `clue == flaggedNeighbours`.
+- `Subset`: for a set of clues whose hidden cells are a subset of another's, subtract to derive a new clue.
+- `Overlap`: two clues sharing hidden cells constrain the shared region.
+- `Contradiction`: try a cell as a cat/safe; if it makes a clue impossible, the opposite is proven.
+- `Guess`: last resort for Tier 5 only; log it.
+
+Guardrails:
+
+- A JVM test must generate **10,000 boards** across tiers and assert: unique solution, first tap safe, no out-of-range clue, every board solvable within its tier's allowed technique stack.
+- Generation must average **< 50 ms** on a mid-range device per board and never block the main thread.
+
+### 2.5 Meta and retention
+
+- Chapter map with 10 chapters × 30 levels, 3-star/paw ratings based on mistakes and hints.
+- Daily streak with a rewarded-ad "repair" option (once per week).
+- Achievements (20 at launch): first clear, no-hint clear, 10-level streak, 100 cats found, daily 7/30, etc.
+- Soft-currency "yarn" earned by clearing levels; spends on cosmetic cat skins (free, no gacha) and extra hints. No pay-to-win.
+- Settings: sound, music, haptics, color-blind palette, reduce motion, notifications (daily reminder, opt-in), privacy/consent, restore purchases.
+- No energy system. No forced waiting. Interstitials are the only "friction", and they are capped (Section 5).
+
+---
+
+## 3. UX/UI specification
+
+### 3.1 Screen list
+
+1. **Splash / app init** — consent check, remote config fetch (cached), then home.
+2. **Home** — play, daily, endless, chapter map, shop (cosmetics), settings.
+3. **Chapter map** — vertical scroll, nodes, stars, locked states.
+4. **Gameplay** — board, HUD (level, mistakes, hint, pause), tutorial overlays.
+5. **Level result** — win/lose, paws, reward, "continue" (interstitial gate), "retry", "home".
+6. **Daily** — calendar strip, streak, result.
+7. **Shop** — cosmetics and remove-ads.
+8. **Settings** — audio, haptics, accessibility, privacy, legal, contact.
+9. **Consent / privacy** — UMP form entry point and privacy policy link.
+
+### 3.2 Interaction rules
+
+- Single tap reveals. Long-press toggles flag. A visible flag-mode button is always available for accessibility.
+- Double-tap on a revealed number "chords": reveal neighbours if flags equal the number (classic Minesweeper quality-of-life).
+- Hints: tap the bulb → show a highlighted cell with a one-line reason ("This 2 already touches 2 cats"). Rewarded ad grants +1 hint; the first hint each session is free.
+- Undo is not allowed for a revealed cat (mistake is committed), but the pause menu can restart the level.
+- Back/pause opens a modal with resume, restart, sound toggles, and home.
+- All state survives process death via `SavedStateHandle` + persisted snapshot.
+
+### 3.3 Visual and motion
+
+- Material 3 expressive theme, custom cat tokens as vector drawables (no raster art in v1).
+- Cell reveal: 120 ms scale/fade; cat: spring bounce; mistake: red flash + shake 200 ms; win: confetti particles with a "reduce motion" fallback.
+- Haptics: light tick on reveal, medium on mistake, success pattern on win. Respect system and in-app settings.
+- Dark mode, dynamic color optional, always a high-contrast option.
+- No text inside icons; every icon has a content description.
+
+### 3.4 Accessibility acceptance
+
+- TalkBack: board is navigable cell-by-cell with spoken coordinates, state, and clue ("Row 3, column 2, covered, 2 cats nearby").
+- Minimum touch target 48 dp; text scales to 200% without clipping.
+- Colour-blind-safe palette (shape + number redundancy; never colour alone).
+- WCAG AA contrast (4.5:1 body text).
+- Reduce-motion and sound-off fully playable.
+- One-handed reachability for primary actions on a 6.1" screen.
+
+---
+
+## 4. Technical architecture
+
+### 4.1 Baseline stack
+
+Use the latest stable versions at implementation time, pinned in `gradle/libs.versions.toml`:
+
+- Kotlin 2.x, JDK 17, Gradle 8.x, AGP 8.x
+- Compose BOM, Material 3, Navigation Compose
+- Hilt for DI
+- kotlinx-coroutines, Flow, kotlinx-serialization
+- DataStore Preferences for settings; Room only if stats justify it
+- AndroidX SplashScreen, Core-KTX, Lifecycle, SavedState
+- AdMob + AppLovin MAX mediation (or AdMob-only fallback behind an interface)
+- Firebase Analytics + Crashlytics **behind an `Analytics` interface** so it can be swapped
+- Google Play Billing for the optional remove-ads product
+- JUnit 5, Turbine, MockK, Robolectric, Compose UI Test, screenshot tests (Paparazzi or Roborazzi)
+
+`minSdk 24`, `targetSdk` and `compileSdk` = latest stable at implementation (do not hardcode an outdated API), `namespace com.whiskergrid.game`.
+
+### 4.2 Module graph
+
+```
+:app
+:core:model          // pure Kotlin data types, no Android
+:core:game           // generator, solver, grader, engine (pure JVM)
+:core:designsystem   // theme, tokens, reusable composables
+:core:common         // Result types, dispatchers, extensions
+:data:ads            // mediation abstraction + consent
+:data:analytics      // event facade + providers
+:data:settings       // DataStore
+:data/levels         // JSON packs + repository
+:feature:home
+:feature:game
+:feature:daily
+:feature:endless
+:feature:shop
+:feature:settings
+```
+
+Dependency rule: features depend on core/data modules, never on each other. `:core:game` has zero Android imports and is covered by JVM tests.
+
+### 4.3 Architecture pattern
+
+- **UDF/MVI** per feature: immutable `UiState`, sealed `UiEvent`, one-shot `UiEffect`.
+- ViewModel exposes `StateFlow<UiState>`; Compose collects with `collectAsStateWithLifecycle`.
+- The game engine is a deterministic state machine: `GameState` + `GameAction` → `GameState` + `List<GameEvent>`. It has no coroutines and no Android types.
+- Repository interfaces live in `:core:model` or a `domain` package; implementations in `:data`.
+- Errors are modelled as `Result<T, AppError>`, never thrown across module boundaries.
+
+### 4.3.1 State model (minimum)
+
+```kotlin
+data class CellState(val index: Int, val hasCat: Boolean, val revealed: Boolean, val flagged: Boolean, val adjacentCats: Int)
+
+data class GameState(
+  val levelId: Long,
+  val tier: Int,
+  val cells: List<CellState>,
+  val mistakes: Int,
+  val maxMistakes: Int,
+  val hintsUsed: Int,
+  val startedAt: Instant,
+  val moves: Int,
+  val status: GameStatus // InProgress, Won, Lost
+)
+```
+
+### 4.4 Persistence
+
+- Settings and progress: DataStore Preferences (proto or JSON blob), versioned with a migration path.
+- In-progress game: save after every move (debounced 250 ms), restore on next launch, one snapshot only.
+- Stats: Room table per finished level (id, tier, won, mistakes, hints, duration, ad interactions) for local dashboards and analytics backfill.
+- No PII stored. No account IDs. Install ID is a random UUID in DataStore, resettable from settings.
+
+### 4.5 Ads abstraction
+
+```kotlin
+interface AdController {
+  suspend fun preload(placement: AdPlacement): AdLoadState
+  suspend fun show(placement: AdPlacement): AdResult
+  fun isReady(placement: AdPlacement): Boolean
+}
+```
+
+- No ad SDK types outside `:data:ads`.
+- Every show goes through a `FrequencyCapper` and `ConsentGate`.
+- Test ad unit IDs in debug; real IDs injected via `local.properties`/CI secrets, never committed.
+
+### 4.6 Analytics abstraction
+
+- `Analytics.track(event: AnalyticsEvent)` with a generated, typed event schema (Appendix B).
+- Debug builds log to Logcat; release sends to Firebase. No event names as raw strings in feature code.
+- Respect consent: analytics and ads flags are independent; if denied, use non-personalised/no analytics mode per policy.
+
+### 4.7 Threading and performance
+
+- Game engine calls on `Dispatchers.Default`; UI on Main.
+- Generation happens ahead of time (next 3 levels) and is cached; never during a reveal animation.
+- Avoid allocation in the draw loop; use immutable lists and precomputed cell rectangles.
+- Compose: stable keys, `derivedStateOf`, no full-board recomposition per cell tap (use per-cell state or a `SnapshotStateList` with stable keys).
+
+---
+
+## 5. Monetization specification
+
+**Model:** ads-first. One optional non-consumable "Remove ads" ($4.99 equivalent, localised), which keeps rewarded ads available (rewarded is opt-in value, not interruption). No subscriptions, no loot boxes, no forced ads on first session.
+
+### 5.1 Placements and caps
+
+| Placement | Format | Trigger | Cap / rule |
+|---|---|---|---|
+| Level complete | Interstitial | After levels 8, 12, 16... every 3rd completed level | ≥ 90 s between interstitials; none in the first 7 levels; none on a level the player just failed |
+| Level retry | Interstitial | On "retry" after a fail, max once per 3 fails | Never blocks the rewarded revive option |
+| Revive | Rewarded | After the final mistake | Once per level |
+| Hint | Rewarded | Hint button when free hints are 0 | Max 3 per level |
+| Daily reward | Rewarded | Optional double daily yarn | Once per day |
+| Remove ads | IAP | Shop | Non-consumable, restore supported |
+
+- No banners during gameplay. No ads on the very first launch. No interstitials in Zen mode.
+- Frequency caps are remote-configurable with safe defaults.
+- Always preload the next ad during the result screen, never during play.
+- A "no-fill" path must be invisible to the player: continue immediately, never block on an ad.
+
+### 5.2 Consent and policy
+
+- Google UMP SDK for GDPR/EEA/UK and CCPA signals.
+- Ads content rating: family-safe; configure ad content filters to exclude adult categories.
+- If the app is listed in Designed for Families, disable personalised ads and use family-safe ad SDK configuration. Decide the age rating before launch and document it.
+- Do not collect AAID without consent. Provide a "Privacy options" entry point in Settings.
+- Include: privacy policy URL, terms, data safety form answers, and an account deletion path (not applicable, no accounts).
+
+### 5.3 eCPM and mediation
+
+- Mediation abstraction supports AdMob-only and AppLovin-MAX-backed modes selected by remote config.
+- Track `ecpm`, `fillRate`, `impressions`, `showRate` per placement/network in analytics.
+- A/B test waterfall order and interstitial cadence (Section 6.3).
+
+---
+
+## 6. Analytics and experimentation
+
+### 6.1 Event schema
+
+See Appendix B. All events include `session_id`, `install_id`, `app_version`, `tier`, `level_id`, `consent_ads`, `consent_analytics`, `platform`, `locale`.
+
+### 6.2 KPI definitions
+
+- **Retention:** D1/D7/D30 by install cohort.
+- **Funnel:** install → tutorial_complete → level_1_complete → level_10.
+- **Monetization:** ARPDAU, impressions/DAU, rewarded engagement, interstitial skip rate.
+- **Game health:** level pass rate by tier, hint usage, average mistakes, time per level, rage-quit (pause→home after a fail).
+- **Quality:** crash-free sessions, ANR rate, cold start P50/P90.
+
+### 6.3 Experiments (remote config)
+
+1. Interstitial every 3 vs every 4 levels.
+2. Rewarded hint 1 vs 2 free hints in the first session.
+3. Tutorial length 3 vs 5 steps.
+4. Daily reward multiplier.
+5. Mediation network ordering.
+
+Each experiment: hypothesis, one primary metric, guardrail metrics, minimum 7-day run, documented in `docs/experiments.md`.
+
+---
+
+## 7. Quality bars
+
+| Area | Target |
+|---|---|
+| Cold start | < 2.5 s P90 on a mid-tier device (e.g. Pixel 6a class) |
+| Frame rate | 60 fps during reveal/animations; no frame > 32 ms in a level |
+| APK size | < 25 MB per split (base + ABI), no unused assets |
+| Memory | < 150 MB PSS during a 9×9 level |
+| Battery | No wakelocks, no polling; ad preloads only on result screens |
+| Crash-free sessions | ≥ 99.8% release |
+| ANR | 0 on launch and gameplay paths |
+| Offline | Full gameplay offline; no crash when ad/analytics unavailable |
+| Localization | English base; strings externalised; pseudo-locale CI check; RTL-ready layout |
+| Privacy | No PII, no location, no contacts, minimal permissions (INTERNET, ACCESS_NETWORK_STATE only; POST_NOTIFICATIONS if reminders) |
+| Security | R8 + resource shrinking in release; no secrets in repo; dependency vulnerability scan in CI |
+
+---
+
+## 8. Testing strategy
+
+1. **Unit tests (JVM):** engine rules, flood fill, chord, mistake counting, win detection, hint selection.
+2. **Property tests:** 10,000 generated boards; invariants: unique solution, safe first tap, clue bounds, solvable within tier.
+3. **Determinism tests:** same seed → identical board on JVM and Android.
+4. **Goldens:** 50 curated seeds with expected solution + technique grade checked into `core/game/src/test/resources`.
+5. **Compose UI tests:** reveal, flag, pause/resume, process death restore, tutorial flow, result dialog.
+6. **Screenshot tests:** light/dark, 3 font scales, 2 board sizes, colour-blind palette.
+7. **Ad integration tests:** fake `AdController` for UI; manual matrix with test ad units on device.
+8. **Manual device matrix:** Android 7/10/12/14/16, low-end 2 GB RAM device, tablet, notch, landscape (lock portrait v1).
+9. **Accessibility audit:** TalkBack pass, Switch Access pass, contrast check, 200% font pass.
+10. **Coverage:** ≥ 80% on `:core:game`, ≥ 60% overall; no PR merges with failing tests.
+
+---
+
+## 9. CI/CD and release
+
+- **GitHub Actions:** `./gradlew ktlintCheck detekt lint testDebugUnitTest assembleDebug` on every PR; `assembleRelease bundleRelease` on `main` tagged `v*`.
+- **Caching:** Gradle build cache + Android SDK cache.
+- **Signing:** keystore from CI secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`). Never commit a keystore.
+- **Artifacts:** AAB uploaded to Play internal testing via `r0adkll/upload-google-play`; mapping file uploaded for deobfuscation.
+- **Release gates:** all tests green, crash-free internal test ≥ 99%, no P0/P1 bugs, privacy forms complete, store listing assets ready.
+- **Rollout:** internal → closed (20 testers) → production 5% → 25% → 100%, with a halt rule if crash-free < 99.5% or ANR > 0.5%.
+
+Store listing assets required: 512×512 icon, feature graphic 1024×500, 4–8 phone screenshots, short/full description, privacy policy, content rating questionnaire, data safety form.
+
+---
+
+## 10. Milestones and acceptance criteria
+
+### M0 — Project scaffold (1–2 days)
+- Create the multi-module project, version catalog, CI, ktlint/detekt, Hilt, Compose theme.
+- **Exit:** `./gradlew assembleDebug` succeeds; empty home screen runs; CI green.
+
+### M1 — Playable core (2–3 days)
+- Engine + generator + solver + grader, board UI, reveal/flag/chord, win/lose, 20 generated levels.
+- **Exit:** playable end-to-end; 10k-board property test passes; < 50 ms generation.
+
+### M2 — Campaign and meta (2–3 days)
+- Chapter map, 300-level packs, progress save, stars, daily puzzle, endless, achievements, settings.
+- **Exit:** process-death restore works; all modes complete a full loop.
+
+### M3 — Monetization and consent (2 days)
+- Ad abstraction, UMP consent, rewarded/interstitial placements, caps, remove-ads billing, test ad units.
+- **Exit:** cap logic unit-tested; no ad ever blocks play; consent denied path works.
+
+### M4 — Analytics, polish, accessibility (2 days)
+- Full event schema, Crashlytics, haptics, sound, animations, TalkBack, dark mode, localization scaffolding.
+- **Exit:** all accessibility acceptance checks pass; KPI events visible in debug dashboard.
+
+### M5 — Release candidate (1–2 days)
+- R8, signing, store assets, privacy policy draft, Play internal upload, device matrix, bug bash.
+- **Exit:** Appendix D complete; AAB uploaded; release notes written.
+
+Total: ~10–14 focused working days for a competent agent + human reviewer. If a milestone slips, cut scope in this order: shop cosmetics → achievements → endless mode → daily puzzle. Never cut tests, consent, or performance budgets.
+
+---
+
+## 11. Legal and IP hygiene
+
+- All names, cat characters, icons, sounds, copy, and level data must be original. No frames, sprites, fonts, or strings from any existing game.
+- The genre mechanic (grid deduction with adjacency numbers) is not owned by anyone, but **do not** reproduce a competitor's distinctive visual identity, board layout, mascot, or level sequence.
+- If a reference APK is supplied for behavioural analysis:
+  - Analyse it only with the authorised reverse-engineering toolchain.
+  - Document *behaviour* (screens, flows, monetization placements, ad networks, retention features) in `docs/reference-analysis.md`.
+  - Never copy its source, decompiled code, assets, strings, ad unit IDs, API keys, or level data into this project.
+  - Delete the APK and extracted artefacts when the analysis is complete.
+- Use only licensed fonts (e.g. Google Fonts OFL) and self-made or CC0 sounds. Record all third-party licences in `docs/third-party-notices.md`.
+- The privacy policy must describe ads, analytics, and data retention accurately. Have a lawyer review before launch.
+
+---
+
+## 12. Agent workflow
+
+1. Read this document fully.
+2. Produce `docs/plan.md` with milestones, risks, and open questions (max 5).
+3. For each milestone: implement → run `./gradlew test lint` → fix → commit → report.
+4. Use Conventional Commits (`feat:`, `fix:`, `test:`, `chore:`).
+5. Never leave the repo broken. If a build fails, fix it before moving on.
+6. Keep a `CHANGELOG.md` and update `docs/adr/` for every architectural choice.
+7. At the end, produce `README.md` with build/run instructions, architecture diagram, and a "known limitations" section.
+
+**Output format per milestone:**
+
+```
+## Milestone MX complete
+- Shipped: ...
+- Tests: X passed / Y failed (command)
+- APK size: ... MB
+- Risks: ...
+- Next: ...
+```
+
+---
+
+## Appendix A — Level JSON schema
+
+```json
+{
+  "schemaVersion": 1,
+  "levelId": 1042,
+  "tier": 3,
+  "size": 7,
+  "catCount": 9,
+  "cats": [3, 9, 14, 22, 27, 31, 38, 42, 47],
+  "openingCell": 24,
+  "maxTechnique": "SUBSET",
+  "guessCount": 0,
+  "solutionDepth": 6,
+  "createdBy": "generator-v1",
+  "checksum": "sha256:..."
+}
+```
+
+Levels are validated at build time by a Gradle task (`verifyLevelPacks`) that regenerates the clues from `cats` and fails on any mismatch or duplicate `levelId`.
+
+## Appendix B — Analytics event schema
+
+| Event | Parameters |
+|---|---|
+| `app_open` | source, first_open, consent_ads, consent_analytics |
+| `tutorial_step` | step, completed |
+| `level_start` | level_id, tier, mode, board_size, cat_count |
+| `level_complete` | level_id, tier, mode, duration_ms, mistakes, hints, paws |
+| `level_fail` | level_id, tier, mistakes, duration_ms, near_win |
+| `hint_used` | level_id, source (free/rewarded), remaining |
+| `ad_request` | placement, network, format |
+| `ad_impression` | placement, network, format, ecpm, fill_ms |
+| `ad_rewarded` | placement, reward_type |
+| `ad_failed` | placement, network, error_code |
+| `iap_purchase` | sku, price, currency, result |
+| `daily_claim` | streak, reward, doubled |
+| `setting_changed` | setting, value |
+| `consent_updated` | ads, analytics, source |
+
+## Appendix C — Ad placement policy table
+
+| Rule | Value |
+|---|---|
+| First ad ever | After level 8 |
+| Interstitial gap | ≥ 90 s |
+| Interstitials per session | ≤ 6 |
+| Interstitial after fail | Never immediate; only on retry |
+| Rewarded per level | ≤ 3 |
+| Preload | Only on home/result, never during gameplay |
+| No-fill behaviour | Continue silently; log only |
+| Consent denied | Non-personalised ads only, or no ads if required by law |
+
+## Appendix D — Definition of Done
+
+- [ ] Code compiles on a clean clone with `./gradlew assembleDebug`.
+- [ ] Unit + property tests pass; coverage thresholds met.
+- [ ] ktlint and detekt clean.
+- [ ] No `TODO`/`FIXME` in shipped code without a linked issue.
+- [ ] Feature works offline and after process death.
+- [ ] Accessibility checks pass for the feature.
+- [ ] Analytics events fire exactly once and are documented.
+- [ ] Ads respect caps and consent, verified with test ad units.
+- [ ] Strings externalised; screenshots updated if UI changed.
+- [ ] ADR/changelog updated.
+- [ ] Release build size and startup time measured and within budget.
+- [ ] Human review approved.
