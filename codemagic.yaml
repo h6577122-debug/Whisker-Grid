@@ -2,7 +2,7 @@ workflows:
   android-debug-verify:
     name: Whisker Grid — Test, Lint & Debug APK
     max_build_duration: 60
-    instance_type: linux
+    instance_type: mac_mini_m2
     environment:
       java: 17
       vars:
@@ -32,7 +32,7 @@ workflows:
   android-release-play:
     name: Whisker Grid — Signed Release AAB & APK (Google Play)
     max_build_duration: 60
-    instance_type: linux
+    instance_type: mac_mini_m2
     environment:
       android_signing:
         - whisker_upload_keystore
@@ -51,7 +51,7 @@ workflows:
             echo "STORE_PASSWORD=${CM_KEYSTORE_PASSWORD:-}" >> "$CM_ENV"
             echo "KEY_PASSWORD=${CM_KEY_PASSWORD:-}" >> "$CM_ENV"
           elif [ -n "${KEYSTORE_BASE64:-}" ]; then
-            echo "$KEYSTORE_BASE64" | base64 --decode > "$CM_BUILD_DIR/my-upload-key.jks"
+            echo "$KEYSTORE_BASE64" | (base64 --decode 2>/dev/null || base64 -D) > "$CM_BUILD_DIR/my-upload-key.jks"
             echo "KEYSTORE_PATH=$CM_BUILD_DIR/my-upload-key.jks" >> "$CM_ENV"
           elif [ -z "${KEYSTORE_PATH:-}" ] || [ ! -f "$KEYSTORE_PATH" ]; then
             echo "Missing release keystore. In Codemagic, add KEYSTORE_BASE64, STORE_PASSWORD, and KEY_PASSWORD (key alias: upload) in Environment variables."
