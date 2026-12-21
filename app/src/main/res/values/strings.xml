@@ -149,6 +149,8 @@
     <string name="settings_privacy_summary">Privacy Policy</string>
     <string name="settings_privacy_summary_body">Whisker Grid stores your puzzles, progress, and settings locally on your device. No account, no email, no real-money purchases. Ads are shown only via Unity Ads (family-safe, non-personalized unless you opt in via Privacy Options). Resetting your local ID rotates the anonymous on-device identifier.</string>
     <string name="settings_privacy_terms_note">By playing, you agree to family-safe offline play with optional ad-supported rewards.</string>
+    <string name="settings_privacy_url" translatable="false">https://whiskergridprivacy.netlify.app/</string>
+    <string name="settings_privacy_read_online">Read Full Privacy Policy</string>
     <string name="settings_reset_install_id">Reset ID</string>
     <string name="settings_local_id_format">Local ID: %1$s…</string>
     <string name="settings_stats_title">Lifetime Stats</string>

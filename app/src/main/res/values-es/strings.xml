@@ -149,6 +149,7 @@
     <string name="settings_privacy_summary">Política de Privacidad</string>
     <string name="settings_privacy_summary_body">Whisker Grid guarda tus tableros, progreso y ajustes localmente. Sin cuenta, correo ni compras reales. Los anuncios usan Unity Ads (aptos para todo público y no personalizados salvo que aceptes en Opciones de Privacidad).</string>
     <string name="settings_privacy_terms_note">Al jugar aceptas el juego local apto para familias con recompensas opcionales por anuncios.</string>
+    <string name="settings_privacy_read_online">Leer Política Completa</string>
     <string name="settings_reset_install_id">Restablecer ID</string>
     <string name="settings_local_id_format">ID local: %1$s…</string>
     <string name="settings_stats_title">Estadísticas</string>

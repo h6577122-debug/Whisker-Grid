@@ -1,6 +1,7 @@
 package com.example.feature.settings
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +31,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,8 +39,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.common.CampaignCatalog
@@ -60,6 +64,8 @@ fun SettingsScreen(
     modifier: Modifier = Modifier
 ) {
     var showPrivacyDialog by remember { mutableStateOf(false) }
+    val uriHandler = LocalUriHandler.current
+    val privacyUrl = stringResource(R.string.settings_privacy_url)
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(
@@ -300,6 +306,22 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    Text(
+                        text = privacyUrl,
+                        style = MaterialTheme.typography.labelSmall.copy(textDecoration = TextDecoration.Underline),
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .clickable { runCatching { uriHandler.openUri(privacyUrl) } }
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { runCatching { uriHandler.openUri(privacyUrl) } },
+                    modifier = Modifier.testTag("settings_privacy_open_url_button")
+                ) {
+                    Text(stringResource(R.string.settings_privacy_read_online))
                 }
             },
             confirmButton = {

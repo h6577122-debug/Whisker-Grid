@@ -41,11 +41,11 @@ fun interface Clock {
  * All `canShow*` methods are pure — state mutation happens only in `record*`.
  */
 class FrequencyCapper(
-    private val minInterstitialGapMs: Long = 90_000L,
-    private val maxInterstitialsPerSession: Int = 6,
-    private val firstAdAfterLevel: Int = 8,
-    private val interstitialEveryNLevels: Int = 3,
-    private val retryFailsBeforeInterstitial: Int = 3,
+    private val minInterstitialGapMs: Long = 45_000L,
+    private val maxInterstitialsPerSession: Int = 8,
+    private val firstAdAfterLevel: Int = 2,
+    private val interstitialEveryNLevels: Int = 2,
+    private val retryFailsBeforeInterstitial: Int = 2,
     private val clock: Clock = Clock.SYSTEM
 ) {
     private var lastInterstitialShownAtMs: Long = 0L

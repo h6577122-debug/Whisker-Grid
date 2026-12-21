@@ -149,6 +149,7 @@
     <string name="settings_privacy_summary">Kebijakan Privasi</string>
     <string name="settings_privacy_summary_body">Whisker Grid menyimpan papan, progres, dan setelan secara lokal di perangkat. Tanpa akun, email, atau pembelian uang asli. Iklan melalui Unity Ads (ramah keluarga dan tidak dipersonalisasi kecuali dipilih di Opsi Privasi).</string>
     <string name="settings_privacy_terms_note">Dengan bermain Anda menyetujui permainan lokal ramah keluarga dengan hadiah iklan opsional.</string>
+    <string name="settings_privacy_read_online">Baca Kebijakan Lengkap</string>
     <string name="settings_reset_install_id">Atur Ulang ID</string>
     <string name="settings_local_id_format">ID lokal: %1$s…</string>
     <string name="settings_stats_title">Statistik</string>

@@ -149,6 +149,7 @@
     <string name="settings_privacy_summary">Gizlilik Politikası</string>
     <string name="settings_privacy_summary_body">Whisker Grid bulmacalarını, ilerlemeni ve ayarlarını cihazda yerel olarak saklar. Hesap, e-posta veya gerçek para satışı yoktur. Reklamlar Unity Ads üzerinden aile dostu ve varsayılan olarak kişiselleştirilmemiş gösterilir.</string>
     <string name="settings_privacy_terms_note">Oynayarak isteğe bağlı reklam destekli aile dostu yerel oyunu kabul edersiniz.</string>
+    <string name="settings_privacy_read_online">Tam Politikayı Oku</string>
     <string name="settings_reset_install_id">Kimliği Sıfırla</string>
     <string name="settings_local_id_format">Yerel kimlik: %1$s…</string>
     <string name="settings_stats_title">İstatistikler</string>

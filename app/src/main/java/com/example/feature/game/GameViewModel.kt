@@ -145,6 +145,12 @@ class GameViewModel(
         )
         startTimerIfActive()
         scheduleSnapshotSave(state)
+        viewModelScope.launch {
+            container.adController.preload(AdPlacement.HINT_REWARDED)
+            if (state.mode != GameMode.ZEN) {
+                container.adController.preload(AdPlacement.LEVEL_COMPLETE_INTERSTITIAL)
+            }
+        }
     }
 
     fun onCellTap(index: Int) {
