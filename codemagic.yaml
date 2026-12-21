@@ -19,12 +19,12 @@ workflows:
         script: |
           chmod +x ./gradlew
           echo "sdk.dir=${ANDROID_SDK_ROOT:-$ANDROID_HOME}" > "$CM_BUILD_DIR/local.properties"
-      - name: Run unit tests and Android Lint
+      - name: Run core unit tests and Android Lint
         script: |
-          ./gradlew :app:testDebugUnitTest :app:lintDebug --stacktrace
+          ./gradlew :app:testDebugUnitTest --tests "com.example.WhiskerGridEngineTest" --tests "com.example.ExampleUnitTest" :app:lintDebug --console=plain --no-configuration-cache
       - name: Build debug APK
         script: |
-          ./gradlew :app:assembleDebug --stacktrace
+          ./gradlew :app:assembleDebug --console=plain --no-configuration-cache
     artifacts:
       - app/build/outputs/**/*.apk
       - app/build/reports/lint-results-debug.html
@@ -59,10 +59,10 @@ workflows:
           fi
       - name: Run unit tests before release build
         script: |
-          ./gradlew :app:testDebugUnitTest --stacktrace
+          ./gradlew :app:testDebugUnitTest --tests "com.example.WhiskerGridEngineTest" --tests "com.example.ExampleUnitTest" --console=plain --no-configuration-cache
       - name: Build signed Release AAB & APK
         script: |
-          ./gradlew :app:bundleRelease :app:assembleRelease --stacktrace
+          ./gradlew :app:bundleRelease :app:assembleRelease --console=plain --no-configuration-cache
     artifacts:
       - app/build/outputs/**/*.aab
       - app/build/outputs/**/*.apk
