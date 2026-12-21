@@ -9,10 +9,8 @@
 -keep @androidx.room.Entity class *
 -dontwarn androidx.room.paging.**
 
-# Google Mobile Ads & User Messaging Platform (UMP)
--keep class com.google.android.gms.ads.** { *; }
+# User Messaging Platform (UMP)
 -keep class com.google.android.ump.** { *; }
--dontwarn com.google.android.gms.ads.**
 -dontwarn com.google.android.ump.**
 
 # Unity Ads SDK

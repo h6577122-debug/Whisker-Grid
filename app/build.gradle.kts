@@ -21,19 +21,6 @@ android {
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-    val releaseAdmobAppId = (project.findProperty("ADMOB_APP_ID") as? String)
-      ?: System.getenv("ADMOB_APP_ID")
-      ?: ""
-    val releaseInterstitialId = (project.findProperty("ADMOB_INTERSTITIAL_ID") as? String)
-      ?: System.getenv("ADMOB_INTERSTITIAL_ID")
-      ?: ""
-    val releaseRewardedId = (project.findProperty("ADMOB_REWARDED_ID") as? String)
-      ?: System.getenv("ADMOB_REWARDED_ID")
-      ?: ""
-    manifestPlaceholders["ADMOB_APP_ID"] = releaseAdmobAppId
-    buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"$releaseInterstitialId\"")
-    buildConfigField("String", "ADMOB_REWARDED_ID", "\"$releaseRewardedId\"")
-
     val unityGameId = (project.findProperty("UNITY_GAME_ID") as? String)
       ?: System.getenv("UNITY_GAME_ID")
       ?: "800545367"
@@ -87,10 +74,6 @@ android {
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
-      // Official Google AdMob test IDs strictly for debug builds
-      manifestPlaceholders["ADMOB_APP_ID"] = "ca-app-pub-3940256099942544~3347511713"
-      buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"ca-app-pub-3940256099942544/1033173712\"")
-      buildConfigField("String", "ADMOB_REWARDED_ID", "\"ca-app-pub-3940256099942544/5224354917\"")
       buildConfigField("boolean", "UNITY_TEST_MODE", "true")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
@@ -165,7 +148,7 @@ dependencies {
   // implementation(libs.okhttp)
   // implementation(libs.play.services.location)
   // implementation(libs.retrofit)
-  implementation(libs.play.services.ads)
+  // implementation(libs.play.services.ads)
   implementation(libs.user.messaging.platform)
   implementation(libs.unity.ads)
   testImplementation(libs.androidx.compose.ui.test.junit4)

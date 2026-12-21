@@ -2,9 +2,8 @@ package com.example.data.ads
 
 import android.app.Activity
 import android.content.Context
-import android.os.Bundle
-import com.google.ads.mediation.admob.AdMobAdapter
-import com.google.android.gms.ads.AdRequest
+import android.content.pm.PackageManager
+import android.os.Build
 import com.google.android.ump.ConsentInformation
 import com.google.android.ump.ConsentRequestParameters
 import com.google.android.ump.UserMessagingPlatform
@@ -27,18 +26,37 @@ class ConsentManager(private val context: Context) {
     private val _privacyOptionsRequired = MutableStateFlow(false)
     val privacyOptionsRequired: StateFlow<Boolean> = _privacyOptionsRequired.asStateFlow()
 
+    private fun hasAdMobAppId(): Boolean {
+        return runCatching {
+            val appInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                context.packageManager.getApplicationInfo(
+                    context.packageName,
+                    PackageManager.ApplicationInfoFlags.of(PackageManager.GET_META_DATA.toLong())
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                context.packageManager.getApplicationInfo(
+                    context.packageName,
+                    PackageManager.GET_META_DATA
+                )
+            }
+            val appId = appInfo.metaData?.getString("com.google.android.gms.ads.APPLICATION_ID").orEmpty()
+            appId.startsWith("ca-app-pub-") && appId.contains("~")
+        }.getOrDefault(false)
+    }
+
     /**
      * Requests updated consent info from UMP and displays the consent form if required.
-     * Fails closed safely when offline or when running in tests.
+     * Fails closed safely when offline, when using Unity Ads without AdMob, or in tests.
      */
     fun gatherConsent(
         activity: Activity,
         onComplete: (canRequestAds: Boolean, errorMessage: String?) -> Unit
     ) {
         val info = consentInformation
-        if (info == null) {
+        if (info == null || !hasAdMobAppId()) {
             _canRequestAds.value = false
-            onComplete(false, "Consent service unavailable")
+            onComplete(false, null)
             return
         }
 
@@ -82,6 +100,10 @@ class ConsentManager(private val context: Context) {
         onDismissed: (canRequestAds: Boolean, errorMessage: String?) -> Unit
     ) {
         val info = consentInformation
+        if (info == null || !hasAdMobAppId()) {
+            onDismissed(_canRequestAds.value, "Privacy options unavailable")
+            return
+        }
         runCatching {
             UserMessagingPlatform.showPrivacyOptionsForm(activity) { formError ->
                 val allowed = info?.canRequestAds() ?: false
@@ -94,19 +116,5 @@ class ConsentManager(private val context: Context) {
         }.onFailure { err ->
             onDismissed(_canRequestAds.value, err.message)
         }
-    }
-
-    /**
-     * Builds an [AdRequest] that enforces non-personalized ads unless [personalizedAllowed] is true.
-     */
-    fun buildAdRequest(personalizedAllowed: Boolean): AdRequest {
-        val builder = AdRequest.Builder()
-        if (!personalizedAllowed) {
-            val extras = Bundle().apply {
-                putString("npa", "1")
-            }
-            builder.addNetworkExtrasBundle(AdMobAdapter::class.java, extras)
-        }
-        return builder.build()
     }
 }

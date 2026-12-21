@@ -658,7 +658,7 @@ fun GameplayScreen(
                                                         )
                                                     }
                                                     val isHinted = game.activeHint?.cellIndex == idx
-                                                    val hintAction = if (isHinted) game.activeHint?.action else null
+                                                    val hintAction = game.activeHint?.takeIf { it.cellIndex == idx }?.action
                                                     val isHintSource = game.activeHint?.sourceClueIndex == idx
                                                     val isOpeningSpot = game.moves == 0 && idx == game.openingCell
                                                     val isJustMistake = game.lastMistakeCell == idx && cell.revealed && cell.hasCat
