@@ -1,10 +1,17 @@
 package com.example.feature.settings
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +27,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,18 +47,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import com.example.R
 import com.example.core.common.CampaignCatalog
+import com.example.core.common.LocaleHelper
 import com.example.core.model.PlayerProfile
 import com.example.core.model.SettingsState
 import com.example.core.model.ThemePreference
+import com.example.data.ads.AdEntitlementState
 import com.example.data.stats.LevelStatEntity
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     settings: SettingsState,
@@ -61,11 +74,31 @@ fun SettingsScreen(
     onResetInstallId: () -> Unit,
     onOpenPrivacyOptions: () -> Unit,
     onBack: () -> Unit,
+    adEntitlement: AdEntitlementState = AdEntitlementState(),
+    onToggleNotifications: (Boolean) -> Unit = { enabled ->
+        onUpdateSettings { it.copy(notificationsEnabled = enabled) }
+    },
+    onSelectLanguage: (String) -> Unit = { tag ->
+        onUpdateSettings { it.copy(preferredLanguage = tag) }
+    },
+    onNotificationPermissionDenied: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var showPrivacyDialog by remember { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
     val privacyUrl = stringResource(R.string.settings_privacy_url)
+    val context = LocalContext.current
+
+    val notifPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            onToggleNotifications(true)
+        } else {
+            onToggleNotifications(false)
+            onNotificationPermissionDenied()
+        }
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(
@@ -128,10 +161,14 @@ fun SettingsScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
+                                val boardTitle = when {
+                                    entry.campaignNumber > 0 -> stringResource(R.string.game_level_title, entry.campaignNumber)
+                                    entry.mode == "DAILY" -> stringResource(R.string.game_daily_title)
+                                    entry.mode == "ZEN" -> stringResource(R.string.game_zen_title)
+                                    else -> entry.mode
+                                }
                                 Text(
-                                    text = if (entry.campaignNumber > 0) {
-                                        stringResource(R.string.game_level_title, entry.campaignNumber)
-                                    } else entry.mode,
+                                    text = boardTitle,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
@@ -153,7 +190,7 @@ fun SettingsScreen(
                 }
             }
 
-            // Feedback Section
+            // Feedback & Reminders Section
             SettingsSectionCard(title = stringResource(R.string.settings_audio_haptics)) {
                 ToggleRow(
                     title = stringResource(R.string.settings_sound),
@@ -178,9 +215,33 @@ fun SettingsScreen(
                     testTag = "toggle_haptics",
                     onCheckedChange = { v -> onUpdateSettings { it.copy(hapticsEnabled = v) } }
                 )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                ToggleRow(
+                    title = stringResource(R.string.settings_notifications),
+                    subtitle = stringResource(R.string.settings_notifications_desc),
+                    checked = settings.notificationsEnabled,
+                    testTag = "toggle_notifications",
+                    onCheckedChange = { enable ->
+                        if (!enable) {
+                            onToggleNotifications(false)
+                        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            val granted = ContextCompat.checkSelfPermission(
+                                context,
+                                Manifest.permission.POST_NOTIFICATIONS
+                            ) == PackageManager.PERMISSION_GRANTED
+                            if (granted) {
+                                onToggleNotifications(true)
+                            } else {
+                                notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            }
+                        } else {
+                            onToggleNotifications(true)
+                        }
+                    }
+                )
             }
 
-            // Accessibility & Theme
+            // Accessibility, Theme & Language
             SettingsSectionCard(title = stringResource(R.string.settings_accessibility)) {
                 Text(
                     text = stringResource(R.string.settings_dark_mode),
@@ -190,15 +251,52 @@ fun SettingsScreen(
                 Spacer(Modifier.height(8.dp))
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                     ThemePreference.entries.forEachIndexed { idx, pref ->
+                        val themeLabel = when (pref) {
+                            ThemePreference.SYSTEM -> stringResource(R.string.settings_theme_system)
+                            ThemePreference.LIGHT -> stringResource(R.string.settings_theme_light)
+                            ThemePreference.DARK -> stringResource(R.string.settings_theme_dark)
+                        }
                         SegmentedButton(
                             selected = settings.themePreference == pref,
                             onClick = { onUpdateSettings { it.copy(themePreference = pref) } },
                             shape = SegmentedButtonDefaults.itemShape(idx, ThemePreference.entries.size),
-                            label = { Text(pref.label, style = MaterialTheme.typography.labelMedium) }
+                            label = { Text(themeLabel, style = MaterialTheme.typography.labelMedium) }
                         )
                     }
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(14.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = stringResource(R.string.settings_language),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = stringResource(R.string.settings_language_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(8.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    val activeTag = LocaleHelper.normalizeTag(settings.preferredLanguage)
+                    LocaleHelper.SUPPORTED_LANGUAGES.forEach { option ->
+                        val label = if (option.tag.isEmpty()) {
+                            stringResource(R.string.settings_language_system)
+                        } else option.nativeLabel
+                        val chipTag = "lang_chip_${option.tag.ifEmpty { "system" }}"
+                        FilterChip(
+                            selected = activeTag == option.tag,
+                            onClick = { onSelectLanguage(option.tag) },
+                            label = { Text(label, style = MaterialTheme.typography.labelMedium) },
+                            modifier = Modifier.testTag(chipTag)
+                        )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 ToggleRow(
                     title = stringResource(R.string.settings_color_blind),
@@ -274,6 +372,14 @@ fun SettingsScreen(
                 if (settings.installId.isNotBlank()) {
                     Text(
                         text = stringResource(R.string.settings_local_id_format, settings.installId.take(8)),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (!adEntitlement.adsRemoved && !adEntitlement.billingAvailable) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.settings_remove_ads_note),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

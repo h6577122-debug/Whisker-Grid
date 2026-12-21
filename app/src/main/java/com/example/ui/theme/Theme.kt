@@ -18,9 +18,11 @@ import com.example.core.model.ThemePreference
 data class WhiskerBoardColors(
     val tileCovered: Color,
     val tileCoveredBevel: Color,
+    val tileCoveredBorder: Color,
     val tileRevealed: Color,
     val tileFlagged: Color,
     val tileBorder: Color,
+    val trayBackground: Color,
     val cluePalette: List<Color>,
     val hintHighlight: Color,
     val goldPaw: Color,
@@ -32,9 +34,11 @@ val LocalWhiskerBoardColors = staticCompositionLocalOf {
     WhiskerBoardColors(
         tileCovered = TileCoveredLight,
         tileCoveredBevel = TileCoveredBevelLight,
+        tileCoveredBorder = Color(0xFFF6ECDD),
         tileRevealed = TileRevealedLight,
         tileFlagged = TileFlaggedLight,
         tileBorder = WarmOutline,
+        trayBackground = Color(0xFFF3E7D5),
         cluePalette = listOf(
             Color.Transparent,
             Color(0xFF3E6E8A), // 1 - Slate Blue
@@ -179,9 +183,11 @@ fun WhiskerGridTheme(
     val boardColors = WhiskerBoardColors(
         tileCovered = if (isDark) TileCoveredDark else TileCoveredLight,
         tileCoveredBevel = if (isDark) TileCoveredBevelDark else TileCoveredBevelLight,
+        tileCoveredBorder = if (isDark) Color(0xFF53453B) else Color(0xFFF6ECDD),
         tileRevealed = if (isDark) TileRevealedDark else TileRevealedLight,
         tileFlagged = if (isDark) TileFlaggedDark else TileFlaggedLight,
         tileBorder = if (isDark) NightOutline else WarmOutline,
+        trayBackground = if (isDark) Color(0xFF231C18) else Color(0xFFF3E7D5),
         cluePalette = cluePalette,
         hintHighlight = if (isDark) Color(0xFFF0C060) else Color(0xFFE09A27),
         goldPaw = if (isDark) Color(0xFFF0B84D) else Color(0xFFD68F21),

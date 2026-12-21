@@ -38,6 +38,7 @@ class UnityAdsController(
     private val context: Context,
     val capper: FrequencyCapper,
     private val isPersonalizedAdsAllowed: () -> Boolean,
+    private val isAdsRemoved: () -> Boolean = { false },
     private val gameId: String = BuildConfig.UNITY_GAME_ID,
     val bannerPlacementId: String = BuildConfig.UNITY_BANNER_PLACEMENT_ID,
     private val interstitialPlacementId: String = BuildConfig.UNITY_INTERSTITIAL_PLACEMENT_ID,
@@ -72,7 +73,7 @@ class UnityAdsController(
                 commit()
             }
         }.onFailure { err ->
-            Log.w(TAG, "Failed to commit Unity Ads privacy metadata: ${err.message}")
+            if (BuildConfig.DEBUG) Log.w(TAG, "Failed to commit Unity Ads privacy metadata: ${err.message}")
         }
     }
 
@@ -80,11 +81,19 @@ class UnityAdsController(
         return when (placement) {
             AdPlacement.LEVEL_COMPLETE_INTERSTITIAL,
             AdPlacement.LEVEL_RETRY_INTERSTITIAL -> interstitialPlacementId
-            AdPlacement.HINT_REWARDED -> rewardedPlacementId
+            AdPlacement.HINT_REWARDED,
+            AdPlacement.SECOND_CHANCE_REWARDED,
+            AdPlacement.DAILY_BONUS_REWARDED -> rewardedPlacementId
         }
     }
 
-    private fun isRewarded(placement: AdPlacement): Boolean = placement == AdPlacement.HINT_REWARDED
+    private fun isRewarded(placement: AdPlacement): Boolean = when (placement) {
+        AdPlacement.HINT_REWARDED,
+        AdPlacement.SECOND_CHANCE_REWARDED,
+        AdPlacement.DAILY_BONUS_REWARDED -> true
+        AdPlacement.LEVEL_COMPLETE_INTERSTITIAL,
+        AdPlacement.LEVEL_RETRY_INTERSTITIAL -> false
+    }
 
     override suspend fun awaitInitialized(): Boolean = ensureInitialized()
 
@@ -120,7 +129,7 @@ class UnityAdsController(
                                 error: UnityAds.UnityAdsInitializationError?,
                                 message: String?
                             ) {
-                                Log.w(TAG, "UnityAds init failed: $error - $message")
+                                if (BuildConfig.DEBUG) Log.w(TAG, "UnityAds init failed: $error - $message")
                                 result.complete(false)
                             }
                         }
@@ -128,7 +137,7 @@ class UnityAdsController(
                 }
             }
             if (started.isFailure) {
-                Log.w(TAG, "UnityAds.initialize threw: ${started.exceptionOrNull()?.message}")
+                if (BuildConfig.DEBUG) Log.w(TAG, "UnityAds.initialize threw: ${started.exceptionOrNull()?.message}")
                 return@withLock false
             }
 
@@ -137,6 +146,7 @@ class UnityAdsController(
     }
 
     override suspend fun preload(placement: AdPlacement): AdLoadState {
+        if (!isRewarded(placement) && isAdsRemoved()) return AdLoadState.NO_FILL
         val placementId = placementIdFor(placement)
         if (placementId.isBlank() || !ensureInitialized()) return AdLoadState.NO_FILL
         if (readyPlacements[placementId] == true) return AdLoadState.READY
@@ -171,7 +181,7 @@ class UnityAdsController(
                             error: UnityAds.UnityAdsLoadError?,
                             message: String?
                         ) {
-                            Log.w(TAG, "UnityAds load failed ($placementId): $error - $message")
+                            if (BuildConfig.DEBUG) Log.w(TAG, "UnityAds load failed ($placementId): $error - $message")
                             readyPlacements[placementId] = false
                             inFlightLoads.remove(placementId, deferred)
                             deferred.complete(AdLoadState.NO_FILL)
@@ -197,6 +207,7 @@ class UnityAdsController(
     }
 
     override suspend fun show(placement: AdPlacement, activity: Activity?): AdResult {
+        if (!isRewarded(placement) && isAdsRemoved()) return AdResult.SkippedByCap
         if (activity == null || activity.isFinishing || activity.isDestroyed) {
             return AdResult.NoFill
         }
@@ -226,7 +237,7 @@ class UnityAdsController(
                                 error: UnityAds.UnityAdsShowError?,
                                 message: String?
                             ) {
-                                Log.w(TAG, "UnityAds show failed ($placementId): $error - $message")
+                                if (BuildConfig.DEBUG) Log.w(TAG, "UnityAds show failed ($placementId): $error - $message")
                                 if (cont.isActive) cont.resume(AdResult.NoFill)
                             }
 
@@ -257,7 +268,7 @@ class UnityAdsController(
                     )
                 }
                 if (showResult.isFailure) {
-                    Log.w(TAG, "UnityAds.show threw: ${showResult.exceptionOrNull()?.message}")
+                    if (BuildConfig.DEBUG) Log.w(TAG, "UnityAds.show threw: ${showResult.exceptionOrNull()?.message}")
                     if (cont.isActive) cont.resume(AdResult.NoFill)
                 }
             }

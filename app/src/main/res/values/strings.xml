@@ -23,6 +23,27 @@
     <string name="home_streak_format">%1$d day streak</string>
     <string name="home_paws_format">%1$d paws</string>
     <string name="home_yarn_format">%1$d yarn</string>
+    <string name="home_resume_title">Unfinished board waiting</string>
+    <string name="home_resume_subtitle">Pick up right where you left off</string>
+    <string name="home_resume_cd">Resume saved game</string>
+    <string name="home_avatar_cd">Customize avatar</string>
+    <string name="home_chapter_chip">Ch. %1$d · %2$s</string>
+    <string name="home_level_heading">Level %1$d</string>
+    <string name="home_grid_tier_subtitle">%1$dx%1$d cozy grid · Tier %2$d</string>
+    <string name="home_chapter_progress">Chapter progress</string>
+    <string name="home_chapter_fraction">%1$d / %2$d</string>
+    <string name="home_zen_tier_cd">Zen board tier %1$d, tap to cycle</string>
+    <string name="home_zen_tier_badge">T%1$d</string>
+
+    <!-- Chapters -->
+    <string name="chapters_subtitle_format">%1$d of %2$d cleared · %3$d paws</string>
+    <string name="chapters_jump_next">Lvl %1$d</string>
+    <string name="chapters_badge">CH %1$d</string>
+    <string name="chapters_size_tier">%1$dx%1$d · Tier %2$d</string>
+    <string name="chapters_expand_cd">Expand chapter</string>
+    <string name="chapters_collapse_cd">Collapse chapter</string>
+    <string name="chapters_locked_cd">Level %1$d locked</string>
+    <string name="chapters_boss_cd">Boss level</string>
 
     <!-- Gameplay -->
     <string name="game_level_title">Level %1$d</string>
@@ -37,12 +58,19 @@
     <string name="game_safe_progress">%1$d/%2$d safe</string>
     <string name="game_mode_reveal">Reveal</string>
     <string name="game_mode_flag">Flag Cat</string>
+    <string name="game_undo">Undo</string>
+    <string name="game_undo_cd">Undo last move</string>
     <string name="game_hint">Hint</string>
     <string name="game_hint_free">Free</string>
+    <string name="game_hint_free_count">Free (%1$d)</string>
     <string name="game_hint_ad_badge">AD</string>
+    <string name="game_hint_stage_region">Clue Highlight</string>
+    <string name="game_hint_reveal_exact">Show Exact Tile</string>
     <string name="game_hint_limit_reached">Hint limit reached for this board</string>
     <string name="game_hint_unavailable">No bonus hint available right now</string>
     <string name="game_hint_none_left">No hints left to suggest on this board</string>
+    <string name="game_mistake_callout">Cat spooked at %1$s · %2$d tries left</string>
+    <string name="game_mistake_callout_zen">Cat spotted at %1$s</string>
     <string name="game_setting_up">Setting up cozy tiles…</string>
     <string name="game_sweep_callout">Cozy sweep! +%1$d safe tiles</string>
     <string name="game_ok">OK</string>
@@ -54,6 +82,9 @@
     <string name="game_retry">Retry</string>
     <string name="game_revive">Second Chance</string>
     <string name="game_revive_subtitle">Clear mistake &amp; continue (1/level)</string>
+    <string name="game_revive_unavailable">Second Chance video unavailable right now</string>
+    <string name="game_peek_board">Peek Board</string>
+    <string name="game_back_to_results">Back to Results</string>
     <string name="game_won_title">Purrfect Clear!</string>
     <string name="game_lost_title">Cats Spooked!</string>
     <string name="game_won_subtitle">Every safe tile uncovered</string>
@@ -100,6 +131,9 @@
 
     <!-- Daily -->
     <string name="daily_subtitle">Same deterministic board for everyone each UTC day</string>
+    <string name="daily_puzzle_number">Puzzle #%1$d · UTC %2$s</string>
+    <string name="daily_streak_days">%1$d days</string>
+    <string name="daily_completed_cd">Completed</string>
     <string name="daily_play">Play Today\'s Board</string>
     <string name="daily_replay">Replay Today\'s Board</string>
     <string name="daily_attempts_left">%1$d of %2$d attempts left</string>
@@ -112,6 +146,9 @@
     <string name="daily_bonus_toast">+%1$d bonus yarn claimed!</string>
     <string name="daily_streak_repaired_toast">Daily streak repaired!</string>
     <string name="daily_ad_unavailable_toast">Optional reward video unavailable right now</string>
+    <string name="daily_share">Share Result</string>
+    <string name="daily_share_chooser">Share Daily Result</string>
+    <string name="daily_share_text">Whisker Grid · Puzzle #%1$d %2$s\n🔥 %3$d-day streak (%4$s)</string>
 
     <!-- Shop (Earned yarn only — zero IAP) -->
     <string name="shop_title">Cat Boutique</string>
@@ -120,9 +157,27 @@
     <string name="shop_equipped">Equipped</string>
     <string name="shop_equip">Equip</string>
     <string name="shop_hints_header">Hint Refills</string>
+    <string name="shop_hint_pack_subtitle">Stock up with earned yarn for tough boards</string>
     <string name="shop_buy_hint_pack">3 Hints</string>
     <string name="shop_free_hints_balance">You have %1$d free hints</string>
     <string name="shop_achievements_header">Achievements</string>
+
+    <!-- Profile -->
+    <string name="profile_edit_name_cd">Edit display name</string>
+    <string name="profile_stat_cleared">Cleared</string>
+    <string name="profile_stat_paws">Paws</string>
+    <string name="profile_stat_cats">Cats</string>
+    <string name="profile_stat_stickers">Stickers</string>
+    <string name="profile_cozy_title">Cozy Title</string>
+    <string name="profile_sticker_frame">Sticker Frame</string>
+    <string name="profile_equipped_frame_cd">Equipped frame</string>
+    <string name="profile_frame_active">Active</string>
+    <string name="profile_frame_owned">Owned</string>
+    <string name="profile_cat_stickers">Cat Avatar Stickers</string>
+    <string name="profile_rename_title">Rename Profile</string>
+    <string name="profile_display_name_label">Display name</string>
+    <string name="profile_save">Save</string>
+    <string name="profile_cancel">Cancel</string>
 
     <!-- Settings & Privacy -->
     <string name="settings_title">Settings</string>
@@ -130,11 +185,19 @@
     <string name="settings_sound">Sound Effects</string>
     <string name="settings_sound_desc">Cozy cat purrs, playful chirps, and gentle meows</string>
     <string name="settings_music">Ambient Audio</string>
-    <string name="settings_music_desc">Calm lo-fi tone preference</string>
+    <string name="settings_music_desc">Soft cozy ambient pad while playing</string>
     <string name="settings_haptics">Haptic Feedback</string>
     <string name="settings_haptics_desc">Gentle taps on reveal, flag, and win</string>
-    <string name="settings_accessibility">Accessibility</string>
+    <string name="settings_notifications">Daily Puzzle Reminder</string>
+    <string name="settings_notifications_desc">Gentle daily reminder when a new board is ready</string>
+    <string name="settings_accessibility">Accessibility &amp; Display</string>
     <string name="settings_dark_mode">Theme Mode</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_language">App Language</string>
+    <string name="settings_language_desc">Choose display language or follow device default</string>
+    <string name="settings_language_system">System</string>
     <string name="settings_color_blind">Color-Blind Friendly Palette</string>
     <string name="settings_color_blind_desc">High-contrast shapes and distinct clue hues</string>
     <string name="settings_reduce_motion">Reduce Motion</string>
@@ -161,7 +224,14 @@
     <string name="settings_recent_boards">Recent Boards</string>
     <string name="settings_recent_paws_format">%1$d paws · %2$s</string>
     <string name="settings_recent_retry">Retry</string>
+    <string name="settings_remove_ads_note">Ad-Supported · Play Billing is not enabled in this build</string>
     <string name="settings_version">Whisker Grid v1.0 · Ads-Supported · No IAP</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_daily_name">Daily Puzzle Reminders</string>
+    <string name="notification_channel_daily_desc">Reminds you once a day when a new Daily Board arrives</string>
+    <string name="notification_daily_title">Today\'s Whisker Grid is ready!</string>
+    <string name="notification_daily_body">A new cozy cat puzzle is waiting — keep your daily streak alive.</string>
 
     <!-- Toasts -->
     <string name="toast_install_id_reset">Local install ID reset</string>
@@ -173,4 +243,6 @@
     <string name="toast_not_enough_yarn">Not enough yarn</string>
     <string name="toast_privacy_updated">Privacy preferences updated</string>
     <string name="toast_privacy_unavailable">Privacy options not required in your region</string>
+    <string name="toast_notifications_enabled">Daily reminder scheduled!</string>
+    <string name="toast_notifications_denied">Notification permission denied</string>
 </resources>

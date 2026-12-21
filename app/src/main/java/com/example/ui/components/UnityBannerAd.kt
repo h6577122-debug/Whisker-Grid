@@ -99,10 +99,12 @@ fun UnityBannerAd(
             BannerView(currentActivity, placementId, UnityBannerSize(320, 50)).apply {
                 listener = object : BannerView.IListener {
                     override fun onBannerLoaded(bannerAdView: BannerView?) {
-                        Log.d(BANNER_TAG, "Banner loaded: $placementId")
+                        if (BuildConfig.DEBUG) Log.d(BANNER_TAG, "Banner loaded: $placementId")
                         currentActivity.runOnUiThread {
-                            bannerFailed = false
-                            bannerLoaded = true
+                            if (bannerViewRef === bannerAdView) {
+                                bannerFailed = false
+                                bannerLoaded = true
+                            }
                         }
                     }
 
@@ -110,10 +112,12 @@ fun UnityBannerAd(
                         bannerAdView: BannerView?,
                         errorInfo: BannerErrorInfo?
                     ) {
-                        Log.w(BANNER_TAG, "Banner failed ($placementId): ${errorInfo?.errorMessage}")
+                        if (BuildConfig.DEBUG) Log.w(BANNER_TAG, "Banner failed ($placementId): ${errorInfo?.errorMessage}")
                         currentActivity.runOnUiThread {
-                            bannerLoaded = false
-                            bannerFailed = true
+                            if (bannerViewRef === bannerAdView) {
+                                bannerLoaded = false
+                                bannerFailed = true
+                            }
                         }
                     }
 
@@ -121,8 +125,10 @@ fun UnityBannerAd(
 
                     override fun onBannerShown(bannerAdView: BannerView?) {
                         currentActivity.runOnUiThread {
-                            bannerFailed = false
-                            bannerLoaded = true
+                            if (bannerViewRef === bannerAdView) {
+                                bannerFailed = false
+                                bannerLoaded = true
+                            }
                         }
                     }
 
@@ -132,7 +138,7 @@ fun UnityBannerAd(
                 load()
             }
         }.onFailure { err ->
-            Log.w(BANNER_TAG, "BannerView init failed: ${err.message}")
+            if (BuildConfig.DEBUG) Log.w(BANNER_TAG, "BannerView init failed: ${err.message}")
             bannerFailed = true
         }.getOrNull()
 

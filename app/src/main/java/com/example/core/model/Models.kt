@@ -48,6 +48,11 @@ enum class HintAction {
     REMOVE_WRONG_FLAG
 }
 
+enum class HintStage {
+    REGION_CONSTRAINT,
+    EXACT_MOVE
+}
+
 enum class HintReason {
     OPENING_SAFE,
     REMOVE_WRONG_FLAG,
@@ -71,10 +76,24 @@ data class HintSuggestion(
     val technique: SolveTechnique,
     val reason: String = "",
     val sourceClueIndex: Int? = null,
+    val secondaryClueIndex: Int? = null,
     val reasonKey: HintReason = HintReason.OPENING_SAFE,
     val reasonClueValue: Int = 0,
     val reasonSecondaryValue: Int = 0,
-    val isLogicalDeduction: Boolean = true
+    val isLogicalDeduction: Boolean = true,
+    val stage: HintStage = HintStage.EXACT_MOVE
+)
+
+data class CellDiff(
+    val index: Int,
+    val prevRevealed: Boolean,
+    val prevFlagged: Boolean
+)
+
+data class UndoEntry(
+    val diffs: List<CellDiff>,
+    val prevMistakes: Int,
+    val prevMoves: Int
 )
 
 data class CellState(
@@ -125,12 +144,14 @@ data class GameState(
     val activeHint: HintSuggestion? = null,
     val status: GameStatus = GameStatus.IN_PROGRESS,
     val lastMistakeCell: Int? = null,
-    val lastRevealedCells: Set<Int> = emptySet()
+    val lastRevealedCells: Set<Int> = emptySet(),
+    val undoHistory: List<UndoEntry> = emptyList()
 ) {
     val revealedSafeCount: Int get() = cells.count { it.revealed && !it.hasCat }
     val totalSafeCount: Int get() = cells.size - catCount
     val flaggedCount: Int get() = cells.count { it.flagged }
     val remainingCatsEstimate: Int get() = (catCount - flaggedCount).coerceAtLeast(0)
+    val canUndo: Boolean get() = undoHistory.isNotEmpty() && status == GameStatus.IN_PROGRESS
 
     fun computePaws(): Int {
         if (status != GameStatus.WON) return 0
@@ -148,7 +169,9 @@ sealed interface GameAction {
     data class Chord(val index: Int) : GameAction
     data object ToggleFlagMode : GameAction
     data class ShowHint(val hint: HintSuggestion) : GameAction
+    data object AdvanceHintStage : GameAction
     data object DismissHint : GameAction
+    data object Undo : GameAction
     data object Revive : GameAction
     data object Restart : GameAction
     data class TickElapsed(val deltaMs: Long) : GameAction
@@ -160,6 +183,7 @@ sealed interface GameEvent {
     data class MistakeMade(val index: Int, val totalMistakes: Int) : GameEvent
     data class ChordRejected(val index: Int) : GameEvent
     data class HintShown(val hint: HintSuggestion) : GameEvent
+    data object Undone : GameEvent
     data object Revived : GameEvent
     data class LevelWon(val paws: Int, val yarnReward: Int) : GameEvent
     data object LevelLost : GameEvent
@@ -214,6 +238,8 @@ data class SettingsState(
     val hapticsEnabled: Boolean = true,
     val colorBlindMode: Boolean = false,
     val reduceMotion: Boolean = false,
+    val notificationsEnabled: Boolean = false,
+    val preferredLanguage: String = "",
     val themePreference: ThemePreference = ThemePreference.LIGHT,
     val consentAds: Boolean = false,
     val consentAnalytics: Boolean = false,

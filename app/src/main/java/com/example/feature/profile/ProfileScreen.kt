@@ -194,7 +194,7 @@ fun ProfileScreen(
                         Spacer(Modifier.width(6.dp))
                         Icon(
                             imageVector = Icons.Rounded.Edit,
-                            contentDescription = "Edit display name",
+                            contentDescription = stringResource(R.string.profile_edit_name_cd),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp)
                         )
@@ -221,10 +221,10 @@ fun ProfileScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceEvenly
                     ) {
-                        ProfileStatPill("Cleared", profile.totalLevelsWon.toString())
-                        ProfileStatPill("Paws", profile.totalPaws.toString())
-                        ProfileStatPill("Cats", profile.totalCatsFound.toString())
-                        ProfileStatPill("Stickers", "${profile.ownedStickers.size}/${CatSticker.entries.size}")
+                        ProfileStatPill(stringResource(R.string.profile_stat_cleared), profile.totalLevelsWon.toString())
+                        ProfileStatPill(stringResource(R.string.profile_stat_paws), profile.totalPaws.toString())
+                        ProfileStatPill(stringResource(R.string.profile_stat_cats), profile.totalCatsFound.toString())
+                        ProfileStatPill(stringResource(R.string.profile_stat_stickers), "${profile.ownedStickers.size}/${CatSticker.entries.size}")
                     }
                 }
             }
@@ -232,7 +232,7 @@ fun ProfileScreen(
             // Bio Title Selector Strip
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Cozy Title",
+                    text = stringResource(R.string.profile_cozy_title),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
@@ -257,7 +257,7 @@ fun ProfileScreen(
             // Avatar Frame Selector
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Sticker Frame",
+                    text = stringResource(R.string.profile_sticker_frame),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
@@ -300,7 +300,7 @@ fun ProfileScreen(
                                         Box(contentAlignment = Alignment.Center) {
                                             Icon(
                                                 imageVector = Icons.Rounded.Check,
-                                                contentDescription = "Equipped frame",
+                                                contentDescription = stringResource(R.string.profile_equipped_frame_cd),
                                                 tint = border,
                                                 modifier = Modifier.size(18.dp)
                                             )
@@ -326,7 +326,9 @@ fun ProfileScreen(
                                     }
                                 } else {
                                     Text(
-                                        text = if (equipped) "Active" else "Owned",
+                                        text = stringResource(
+                                            if (equipped) R.string.profile_frame_active else R.string.profile_frame_owned
+                                        ),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = if (equipped) MaterialTheme.colorScheme.primary
                                         else MaterialTheme.colorScheme.onSurfaceVariant
@@ -345,7 +347,7 @@ fun ProfileScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Cat Avatar Stickers",
+                    text = stringResource(R.string.profile_cat_stickers),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onBackground
                 )
@@ -482,12 +484,12 @@ fun ProfileScreen(
         var nameInput by remember(profile.displayName) { mutableStateOf(profile.displayName) }
         AlertDialog(
             onDismissRequest = { showRenameDialog = false },
-            title = { Text("Rename Profile") },
+            title = { Text(stringResource(R.string.profile_rename_title)) },
             text = {
                 OutlinedTextField(
                     value = nameInput,
                     onValueChange = { if (it.length <= 18) nameInput = it },
-                    label = { Text("Display name") },
+                    label = { Text(stringResource(R.string.profile_display_name_label)) },
                     singleLine = true,
                     supportingText = { Text("${nameInput.length}/18") },
                     modifier = Modifier.testTag("profile_name_input")
@@ -501,12 +503,12 @@ fun ProfileScreen(
                     },
                     modifier = Modifier.testTag("profile_name_save_button")
                 ) {
-                    Text("Save")
+                    Text(stringResource(R.string.profile_save))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showRenameDialog = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.profile_cancel))
                 }
             }
         )

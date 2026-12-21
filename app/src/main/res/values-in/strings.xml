@@ -23,6 +23,27 @@
     <string name="home_streak_format">Rekor %1$d hari</string>
     <string name="home_paws_format">%1$d cakar</string>
     <string name="home_yarn_format">%1$d benang</string>
+    <string name="home_resume_title">Papan belum selesai</string>
+    <string name="home_resume_subtitle">Lanjutkan dari terakhir kali</string>
+    <string name="home_resume_cd">Lanjutkan permainan tersimpan</string>
+    <string name="home_avatar_cd">Ubah avatar</string>
+    <string name="home_chapter_chip">Bab %1$d · %2$s</string>
+    <string name="home_level_heading">Level %1$d</string>
+    <string name="home_grid_tier_subtitle">Kotak %1$dx%1$d · Tingkat %2$d</string>
+    <string name="home_chapter_progress">Progres bab</string>
+    <string name="home_chapter_fraction">%1$d / %2$d</string>
+    <string name="home_zen_tier_cd">Tingkat Zen %1$d, ketuk untuk ubah</string>
+    <string name="home_zen_tier_badge">T%1$d</string>
+
+    <!-- Chapters -->
+    <string name="chapters_subtitle_format">%1$d dari %2$d selesai · %3$d cakar</string>
+    <string name="chapters_jump_next">Lvl %1$d</string>
+    <string name="chapters_badge">BAB %1$d</string>
+    <string name="chapters_size_tier">%1$dx%1$d · Tingkat %2$d</string>
+    <string name="chapters_expand_cd">Perluas bab</string>
+    <string name="chapters_collapse_cd">Ciutkan bab</string>
+    <string name="chapters_locked_cd">Level %1$d terkunci</string>
+    <string name="chapters_boss_cd">Level bos</string>
 
     <!-- Gameplay -->
     <string name="game_level_title">Level %1$d</string>
@@ -37,12 +58,19 @@
     <string name="game_safe_progress">%1$d/%2$d aman</string>
     <string name="game_mode_reveal">Buka</string>
     <string name="game_mode_flag">Tandai Kucing</string>
+    <string name="game_undo">Urung</string>
+    <string name="game_undo_cd">Urungkan langkah terakhir</string>
     <string name="game_hint">Petunjuk</string>
     <string name="game_hint_free">Gratis</string>
+    <string name="game_hint_free_count">Gratis (%1$d)</string>
     <string name="game_hint_ad_badge">IKLAN</string>
+    <string name="game_hint_stage_region">Sorotan Petunjuk</string>
+    <string name="game_hint_reveal_exact">Tunjukkan Kotak</string>
     <string name="game_hint_limit_reached">Batas petunjuk tercapai untuk papan ini</string>
     <string name="game_hint_unavailable">Petunjuk bonus tidak tersedia saat ini</string>
     <string name="game_hint_none_left">Tidak ada petunjuk tersisa di papan ini</string>
+    <string name="game_mistake_callout">Kucing kaget di %1$s · sisa %2$d kesempatan</string>
+    <string name="game_mistake_callout_zen">Kucing terlihat di %1$s</string>
     <string name="game_setting_up">Menyiapkan ubin nyaman…</string>
     <string name="game_sweep_callout">Sapu bersih! +%1$d ubin aman</string>
     <string name="game_ok">OK</string>
@@ -54,6 +82,9 @@
     <string name="game_retry">Coba Lagi</string>
     <string name="game_revive">Kesempatan Kedua</string>
     <string name="game_revive_subtitle">Hapus kesalahan &amp; lanjutkan (1/level)</string>
+    <string name="game_revive_unavailable">Video Kesempatan Kedua belum tersedia</string>
+    <string name="game_peek_board">Lihat Papan</string>
+    <string name="game_back_to_results">Kembali ke Hasil</string>
     <string name="game_won_title">Sempurna!</string>
     <string name="game_lost_title">Kucing Terkejut!</string>
     <string name="game_won_subtitle">Semua ubin aman terbuka</string>
@@ -100,6 +131,9 @@
 
     <!-- Daily -->
     <string name="daily_subtitle">Papan deterministik yang sama untuk semua setiap hari UTC</string>
+    <string name="daily_puzzle_number">Teka-teki #%1$d · UTC %2$s</string>
+    <string name="daily_streak_days">%1$d hari</string>
+    <string name="daily_completed_cd">Selesai</string>
     <string name="daily_play">Main Papan Hari Ini</string>
     <string name="daily_replay">Ulang Papan Hari Ini</string>
     <string name="daily_attempts_left">%1$d dari %2$d percobaan tersisa</string>
@@ -112,6 +146,9 @@
     <string name="daily_bonus_toast">+%1$d benang bonus diklaim!</string>
     <string name="daily_streak_repaired_toast">Rekor harian diperbaiki!</string>
     <string name="daily_ad_unavailable_toast">Video hadiah tidak tersedia saat ini</string>
+    <string name="daily_share">Bagikan Hasil</string>
+    <string name="daily_share_chooser">Bagikan Hasil Harian</string>
+    <string name="daily_share_text">Whisker Grid · Papan #%1$d %2$s\n🔥 Rekor %3$d hari (%4$s)</string>
 
     <!-- Shop -->
     <string name="shop_title">Butik Kucing</string>
@@ -120,9 +157,27 @@
     <string name="shop_equipped">Dipakai</string>
     <string name="shop_equip">Pakai</string>
     <string name="shop_hints_header">Isi Ulang Petunjuk</string>
+    <string name="shop_hint_pack_subtitle">Tambah stok dengan benang untuk papan sulit</string>
     <string name="shop_buy_hint_pack">3 Petunjuk</string>
     <string name="shop_free_hints_balance">Kamu punya %1$d petunjuk gratis</string>
     <string name="shop_achievements_header">Pencapaian</string>
+
+    <!-- Profile -->
+    <string name="profile_edit_name_cd">Ubah nama</string>
+    <string name="profile_stat_cleared">Selesai</string>
+    <string name="profile_stat_paws">Cakar</string>
+    <string name="profile_stat_cats">Kucing</string>
+    <string name="profile_stat_stickers">Stiker</string>
+    <string name="profile_cozy_title">Gelar Santai</string>
+    <string name="profile_sticker_frame">Bingkai Stiker</string>
+    <string name="profile_equipped_frame_cd">Bingkai dipakai</string>
+    <string name="profile_frame_active">Aktif</string>
+    <string name="profile_frame_owned">Dimiliki</string>
+    <string name="profile_cat_stickers">Stiker Avatar Kucing</string>
+    <string name="profile_rename_title">Ubah Nama Profil</string>
+    <string name="profile_display_name_label">Nama tampilan</string>
+    <string name="profile_save">Simpan</string>
+    <string name="profile_cancel">Batal</string>
 
     <!-- Settings & Privacy -->
     <string name="settings_title">Setelan</string>
@@ -130,11 +185,19 @@
     <string name="settings_sound">Efek Suara</string>
     <string name="settings_sound_desc">Dengkuran kucing lembut, meongan, dan suara nyaman</string>
     <string name="settings_music">Audio Sekitar</string>
-    <string name="settings_music_desc">Preferensi nada tenang</string>
+    <string name="settings_music_desc">Musik latar tenang saat bermain</string>
     <string name="settings_haptics">Getaran</string>
     <string name="settings_haptics_desc">Ketukan lembut saat membuka, menandai, dan menang</string>
-    <string name="settings_accessibility">Aksesibilitas</string>
+    <string name="settings_notifications">Pengingat Harian</string>
+    <string name="settings_notifications_desc">Pengingat harian saat papan baru siap</string>
+    <string name="settings_accessibility">Aksesibilitas &amp; Tampilan</string>
     <string name="settings_dark_mode">Tema</string>
+    <string name="settings_theme_system">Sistem</string>
+    <string name="settings_theme_light">Terang</string>
+    <string name="settings_theme_dark">Gelap</string>
+    <string name="settings_language">Bahasa Aplikasi</string>
+    <string name="settings_language_desc">Pilih bahasa atau ikuti bahasa perangkat</string>
+    <string name="settings_language_system">Sistem</string>
     <string name="settings_color_blind">Palet Ramah Buta Warna</string>
     <string name="settings_color_blind_desc">Bentuk kontras tinggi dan warna angka berbeda</string>
     <string name="settings_reduce_motion">Kurangi Gerakan</string>
@@ -160,7 +223,14 @@
     <string name="settings_recent_boards">Papan terbaru</string>
     <string name="settings_recent_paws_format">%1$d cakar · %2$s</string>
     <string name="settings_recent_retry">Ulang</string>
+    <string name="settings_remove_ads_note">Didukung Iklan · Penagihan belum aktif di versi ini</string>
     <string name="settings_version">Whisker Grid v1.0 · Didukung Iklan · Tanpa IAP</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_daily_name">Pengingat Teka-teki Harian</string>
+    <string name="notification_channel_daily_desc">Mengingatkan sekali sehari saat papan harian baru tiba</string>
+    <string name="notification_daily_title">Whisker Grid hari ini sudah siap!</string>
+    <string name="notification_daily_body">Teka-teki kucing baru menanti — jaga rekor harianmu.</string>
 
     <!-- Toasts -->
     <string name="toast_install_id_reset">ID lokal diatur ulang</string>
@@ -172,4 +242,6 @@
     <string name="toast_not_enough_yarn">Benang tidak cukup</string>
     <string name="toast_privacy_updated">Preferensi privasi diperbarui</string>
     <string name="toast_privacy_unavailable">Opsi privasi tidak diperlukan di wilayahmu</string>
+    <string name="toast_notifications_enabled">Pengingat harian dijadwalkan!</string>
+    <string name="toast_notifications_denied">Izin notifikasi ditolak</string>
 </resources>

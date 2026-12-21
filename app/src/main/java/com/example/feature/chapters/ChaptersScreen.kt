@@ -40,8 +40,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.core.common.CampaignCatalog
 import com.example.core.designsystem.PawBadge
 import com.example.core.model.PlayerProfile
@@ -77,12 +79,17 @@ fun ChaptersScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Chapter Map",
+                            text = stringResource(R.string.home_chapters_title),
                             style = MaterialTheme.typography.displaySmall,
                             color = MaterialTheme.colorScheme.onBackground
                         )
                         Text(
-                            text = "${profile.completedLevels.size} of ${CampaignCatalog.TOTAL_LEVELS} cleared · ${profile.totalPaws} paws",
+                            text = stringResource(
+                                R.string.chapters_subtitle_format,
+                                profile.completedLevels.size,
+                                CampaignCatalog.TOTAL_LEVELS,
+                                profile.totalPaws
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -95,7 +102,7 @@ fun ChaptersScreen(
                         modifier = Modifier.testTag("chapters_jump_next_button")
                     ) {
                         Text(
-                            text = "Lvl ${profile.nextUnlockedLevel}",
+                            text = stringResource(R.string.chapters_jump_next, profile.nextUnlockedLevel),
                             style = MaterialTheme.typography.labelMedium,
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                         )
@@ -143,14 +150,14 @@ fun ChaptersScreen(
                                         color = MaterialTheme.colorScheme.primaryContainer
                                     ) {
                                         Text(
-                                            text = "CH ${chapter.number}",
+                                            text = stringResource(R.string.chapters_badge, chapter.number),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                         )
                                     }
                                     Text(
-                                        text = "${chapter.size}×${chapter.size} · Tier ${chapter.tier}",
+                                        text = stringResource(R.string.chapters_size_tier, chapter.size, chapter.tier),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -194,7 +201,9 @@ fun ChaptersScreen(
                                 Spacer(Modifier.height(8.dp))
                                 Icon(
                                     imageVector = if (isExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                                    contentDescription = if (isExpanded) "Collapse chapter" else "Expand chapter",
+                                    contentDescription = stringResource(
+                                        if (isExpanded) R.string.chapters_collapse_cd else R.string.chapters_expand_cd
+                                    ),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -273,7 +282,7 @@ private fun LevelNode(
             if (!unlocked) {
                 Icon(
                     imageVector = Icons.Rounded.Lock,
-                    contentDescription = "Level $levelNumber locked",
+                    contentDescription = stringResource(R.string.chapters_locked_cd, levelNumber),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
                     modifier = Modifier.size(16.dp)
                 )
@@ -285,7 +294,7 @@ private fun LevelNode(
                     if (isBoss) {
                         Icon(
                             imageVector = Icons.Rounded.AutoAwesome,
-                            contentDescription = "Boss level",
+                            contentDescription = stringResource(R.string.chapters_boss_cd),
                             tint = MaterialTheme.colorScheme.tertiary,
                             modifier = Modifier.size(12.dp)
                         )

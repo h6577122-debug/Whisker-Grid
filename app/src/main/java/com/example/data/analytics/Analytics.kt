@@ -1,6 +1,7 @@
 package com.example.data.analytics
 
 import android.util.Log
+import com.example.BuildConfig
 
 sealed interface AnalyticsEvent {
     val name: String
@@ -47,6 +48,26 @@ sealed interface AnalyticsEvent {
         override fun params() = mapOf("level_id" to levelId, "source" to source, "remaining" to remaining)
     }
 
+    data class RewardedAdStarted(val placement: String) : AnalyticsEvent {
+        override val name = "rewarded_ad_started"
+        override fun params() = mapOf("placement" to placement)
+    }
+
+    data class RewardedAdCompleted(val placement: String, val rewarded: Boolean) : AnalyticsEvent {
+        override val name = "rewarded_ad_completed"
+        override fun params() = mapOf("placement" to placement, "rewarded" to rewarded)
+    }
+
+    data class DailyChallengeStarted(val dateKey: String) : AnalyticsEvent {
+        override val name = "daily_challenge_started"
+        override fun params() = mapOf("date_key" to dateKey)
+    }
+
+    data class DailyChallengeCompleted(val dateKey: String, val streak: Int, val durationMs: Long) : AnalyticsEvent {
+        override val name = "daily_challenge_completed"
+        override fun params() = mapOf("date_key" to dateKey, "streak" to streak, "duration_ms" to durationMs)
+    }
+
     data class DailyClaim(val streak: Int, val reward: Int, val doubled: Boolean) : AnalyticsEvent {
         override val name = "daily_claim"
         override fun params() = mapOf("streak" to streak, "reward" to reward, "doubled" to doubled)
@@ -72,6 +93,8 @@ class LocalAnalytics(
 ) : Analytics {
     override fun track(event: AnalyticsEvent) {
         if (!isEnabled()) return
-        Log.d("WhiskerAnalytics", "${event.name} -> ${event.params()}")
+        if (BuildConfig.DEBUG) {
+            Log.d("WhiskerAnalytics", "${event.name} -> ${event.params()}")
+        }
     }
 }

@@ -2,6 +2,7 @@ package com.example.data.settings
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -35,7 +36,8 @@ private val Context.whiskerDataStore: DataStore<Preferences> by preferencesDataS
 class AppPreferencesRepository(private val context: Context) {
 
     companion object {
-        const val SNAPSHOT_SCHEMA_VERSION = 2
+        const val SNAPSHOT_SCHEMA_VERSION = 3
+        const val LEGACY_SNAPSHOT_SCHEMA_VERSION = 2
     }
 
     private object Keys {
@@ -44,6 +46,8 @@ class AppPreferencesRepository(private val context: Context) {
         val HAPTICS = booleanPreferencesKey("haptics_enabled")
         val COLOR_BLIND = booleanPreferencesKey("color_blind_mode")
         val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
+        val NOTIFICATIONS = booleanPreferencesKey("notifications_enabled")
+        val PREFERRED_LANGUAGE = stringPreferencesKey("preferred_language")
         val THEME = stringPreferencesKey("theme_preference")
         val CONSENT_ADS = booleanPreferencesKey("consent_ads")
         val CONSENT_ANALYTICS = booleanPreferencesKey("consent_analytics")
@@ -89,6 +93,8 @@ class AppPreferencesRepository(private val context: Context) {
             hapticsEnabled = prefs[Keys.HAPTICS] ?: true,
             colorBlindMode = prefs[Keys.COLOR_BLIND] ?: false,
             reduceMotion = prefs[Keys.REDUCE_MOTION] ?: false,
+            notificationsEnabled = prefs[Keys.NOTIFICATIONS] ?: false,
+            preferredLanguage = prefs[Keys.PREFERRED_LANGUAGE] ?: "",
             themePreference = runCatching {
                 ThemePreference.valueOf(prefs[Keys.THEME] ?: ThemePreference.LIGHT.name)
             }.getOrDefault(ThemePreference.LIGHT),
@@ -121,8 +127,8 @@ class AppPreferencesRepository(private val context: Context) {
             .split(',').filter { it.isNotBlank() }.toSet() + defaultFrames
 
         PlayerProfile(
-            yarn = prefs[Keys.YARN] ?: 40,
-            freeHintsRemaining = prefs[Keys.FREE_HINTS] ?: 3,
+            yarn = (prefs[Keys.YARN] ?: 40).coerceAtLeast(0),
+            freeHintsRemaining = (prefs[Keys.FREE_HINTS] ?: 3).coerceAtLeast(0),
             equippedSkin = skin,
             ownedSkins = owned,
             displayName = prefs[Keys.DISPLAY_NAME] ?: "Cozy Sleuth",
@@ -132,14 +138,14 @@ class AppPreferencesRepository(private val context: Context) {
             equippedFrame = frame,
             ownedFrames = ownedFrames,
             completedLevels = decodeCompletedLevels(prefs[Keys.COMPLETED_LEVELS].orEmpty()),
-            totalLevelsWon = prefs[Keys.TOTAL_WINS] ?: 0,
-            totalCatsFound = prefs[Keys.TOTAL_CATS] ?: 0,
-            totalNoHintClears = prefs[Keys.NO_HINT_CLEARS] ?: 0,
-            totalPerfectClears = prefs[Keys.PERFECT_CLEARS] ?: 0,
-            currentWinStreak = prefs[Keys.WIN_STREAK] ?: 0,
-            bestWinStreak = prefs[Keys.BEST_WIN_STREAK] ?: 0,
+            totalLevelsWon = (prefs[Keys.TOTAL_WINS] ?: 0).coerceAtLeast(0),
+            totalCatsFound = (prefs[Keys.TOTAL_CATS] ?: 0).coerceAtLeast(0),
+            totalNoHintClears = (prefs[Keys.NO_HINT_CLEARS] ?: 0).coerceAtLeast(0),
+            totalPerfectClears = (prefs[Keys.PERFECT_CLEARS] ?: 0).coerceAtLeast(0),
+            currentWinStreak = (prefs[Keys.WIN_STREAK] ?: 0).coerceAtLeast(0),
+            bestWinStreak = (prefs[Keys.BEST_WIN_STREAK] ?: 0).coerceAtLeast(0),
             tutorialCompleted = prefs[Keys.TUTORIAL_DONE] ?: false,
-            levelsSinceLastInterstitial = prefs[Keys.LEVELS_SINCE_AD] ?: 0
+            levelsSinceLastInterstitial = (prefs[Keys.LEVELS_SINCE_AD] ?: 0).coerceAtLeast(0)
         )
     }
 
@@ -174,6 +180,11 @@ class AppPreferencesRepository(private val context: Context) {
         )
     }
 
+    val hasSavedGameFlow: Flow<Boolean> = context.whiskerDataStore.data.map { prefs ->
+        val raw = prefs[Keys.SAVED_GAME_SNAPSHOT].orEmpty()
+        isSnapshotResumable(raw)
+    }
+
     /**
      * Atomically creates and returns the local install ID inside a single DataStore transaction (W8).
      */
@@ -206,6 +217,11 @@ class AppPreferencesRepository(private val context: Context) {
         return isFirst
     }
 
+    @androidx.annotation.VisibleForTesting
+    internal suspend fun clearForTesting() {
+        context.whiskerDataStore.edit { it.clear() }
+    }
+
     suspend fun resetInstallId(): String {
         val created = UUID.randomUUID().toString()
         context.whiskerDataStore.edit { it[Keys.INSTALL_ID] = created }
@@ -220,6 +236,8 @@ class AppPreferencesRepository(private val context: Context) {
                 hapticsEnabled = prefs[Keys.HAPTICS] ?: true,
                 colorBlindMode = prefs[Keys.COLOR_BLIND] ?: false,
                 reduceMotion = prefs[Keys.REDUCE_MOTION] ?: false,
+                notificationsEnabled = prefs[Keys.NOTIFICATIONS] ?: false,
+                preferredLanguage = prefs[Keys.PREFERRED_LANGUAGE] ?: "",
                 themePreference = runCatching {
                     ThemePreference.valueOf(prefs[Keys.THEME] ?: ThemePreference.LIGHT.name)
                 }.getOrDefault(ThemePreference.LIGHT),
@@ -233,6 +251,8 @@ class AppPreferencesRepository(private val context: Context) {
             prefs[Keys.HAPTICS] = next.hapticsEnabled
             prefs[Keys.COLOR_BLIND] = next.colorBlindMode
             prefs[Keys.REDUCE_MOTION] = next.reduceMotion
+            prefs[Keys.NOTIFICATIONS] = next.notificationsEnabled
+            prefs[Keys.PREFERRED_LANGUAGE] = next.preferredLanguage
             prefs[Keys.THEME] = next.themePreference.name
             prefs[Keys.CONSENT_ADS] = next.consentAds
             prefs[Keys.CONSENT_ANALYTICS] = next.consentAnalytics
@@ -366,10 +386,20 @@ class AppPreferencesRepository(private val context: Context) {
         catsFound: Int,
         hintsUsed: Int,
         yarnReward: Int
-    ) {
+    ): Boolean {
         val today = CampaignCatalog.utcDateKey()
         val yesterday = CampaignCatalog.previousUtcDateKey(daysAgo = 1)
+        var newlyRecorded = true
         context.whiskerDataStore.edit { prefs ->
+            if (mode == GameMode.DAILY) {
+                normalizeDailyPrefsForToday(prefs, today, yesterday)
+                val prevCompleted = prefs[Keys.DAILY_DATE] == today && (prefs[Keys.DAILY_COMPLETED] ?: false)
+                if (prevCompleted) {
+                    newlyRecorded = false
+                    return@edit
+                }
+            }
+
             prefs[Keys.YARN] = (prefs[Keys.YARN] ?: 40) + yarnReward
             prefs[Keys.TOTAL_WINS] = (prefs[Keys.TOTAL_WINS] ?: 0) + 1
             prefs[Keys.TOTAL_CATS] = (prefs[Keys.TOTAL_CATS] ?: 0) + catsFound
@@ -390,13 +420,12 @@ class AppPreferencesRepository(private val context: Context) {
             }
 
             if (mode == GameMode.DAILY) {
-                val prevCompleted = prefs[Keys.DAILY_DATE] == today && (prefs[Keys.DAILY_COMPLETED] ?: false)
                 val history = (prefs[Keys.DAILY_HISTORY] ?: "").split(',').filter { it.isNotBlank() }.toMutableSet()
                 val prevStreak = prefs[Keys.DAILY_STREAK] ?: 0
-                val newStreak = when {
-                    prevCompleted -> prevStreak
-                    history.contains(yesterday) || prefs[Keys.DAILY_DATE] == yesterday -> prevStreak + 1
-                    else -> 1
+                val newStreak = if (history.contains(yesterday) || prefs[Keys.DAILY_DATE] == yesterday) {
+                    prevStreak + 1
+                } else {
+                    1
                 }
                 history.add(today)
                 prefs[Keys.DAILY_DATE] = today
@@ -406,15 +435,17 @@ class AppPreferencesRepository(private val context: Context) {
                 prefs[Keys.DAILY_HISTORY] = history.sorted().takeLast(60).joinToString(",")
             }
         }
+        return newlyRecorded
     }
 
     suspend fun recordLevelLoss(mode: GameMode) {
         val today = CampaignCatalog.utcDateKey()
+        val yesterday = CampaignCatalog.previousUtcDateKey(daysAgo = 1)
         context.whiskerDataStore.edit { prefs ->
             prefs[Keys.WIN_STREAK] = 0
             if (mode == GameMode.DAILY) {
-                val isSameDay = prefs[Keys.DAILY_DATE] == today
-                val attempts = if (isSameDay) prefs[Keys.DAILY_ATTEMPTS] ?: 0 else 0
+                normalizeDailyPrefsForToday(prefs, today, yesterday)
+                val attempts = if (prefs[Keys.DAILY_DATE] == today) prefs[Keys.DAILY_ATTEMPTS] ?: 0 else 0
                 prefs[Keys.DAILY_DATE] = today
                 prefs[Keys.DAILY_ATTEMPTS] = (attempts + 1).coerceAtMost(3)
             }
@@ -427,8 +458,10 @@ class AppPreferencesRepository(private val context: Context) {
 
     suspend fun claimDailyBonusYarn(amount: Int): Boolean {
         val today = CampaignCatalog.utcDateKey()
+        val yesterday = CampaignCatalog.previousUtcDateKey(daysAgo = 1)
         var claimed = false
         context.whiskerDataStore.edit { prefs ->
+            normalizeDailyPrefsForToday(prefs, today, yesterday)
             val already = prefs[Keys.DAILY_DATE] == today && (prefs[Keys.DAILY_BONUS_CLAIMED] ?: false)
             if (!already) {
                 prefs[Keys.DAILY_DATE] = today
@@ -458,7 +491,9 @@ class AppPreferencesRepository(private val context: Context) {
             prefs[Keys.DAILY_HISTORY] = history.sorted().takeLast(60).joinToString(",")
             prefs[Keys.DAILY_REPAIR_DATE] = today
             val cur = prefs[Keys.DAILY_STREAK] ?: 0
-            prefs[Keys.DAILY_STREAK] = (cur + 1).coerceAtLeast(1)
+            val newStreak = (cur + 1).coerceAtLeast(1)
+            prefs[Keys.DAILY_STREAK] = newStreak
+            prefs[Keys.DAILY_BEST_STREAK] = maxOf(prefs[Keys.DAILY_BEST_STREAK] ?: 0, newStreak)
             repaired = true
         }
         return repaired
@@ -476,7 +511,53 @@ class AppPreferencesRepository(private val context: Context) {
 
     suspend fun loadGameSnapshot(): GameState? {
         val raw = context.whiskerDataStore.data.first()[Keys.SAVED_GAME_SNAPSHOT] ?: return null
-        return runCatching { deserializeGameState(raw) }.getOrNull()
+        val restored = runCatching { deserializeGameState(raw) }.getOrNull()
+        if (restored == null) {
+            saveGameSnapshot(null, 0L)
+            return null
+        }
+        if (restored.mode == GameMode.DAILY) {
+            val todaySeed = CampaignCatalog.seedForDaily(CampaignCatalog.utcDateKey())
+            if (restored.levelId != todaySeed) {
+                saveGameSnapshot(null, 0L)
+                return null
+            }
+        }
+        return restored
+    }
+
+    private fun normalizeDailyPrefsForToday(
+        prefs: MutablePreferences,
+        today: String,
+        yesterday: String
+    ) {
+        val storedDate = prefs[Keys.DAILY_DATE] ?: ""
+        if (storedDate == today) return
+        val history = (prefs[Keys.DAILY_HISTORY] ?: "").split(',').filter { it.isNotBlank() }.toSet()
+        if (storedDate != yesterday && !history.contains(yesterday)) {
+            prefs[Keys.DAILY_STREAK] = 0
+        }
+        prefs[Keys.DAILY_ATTEMPTS] = 0
+        prefs[Keys.DAILY_COMPLETED] = false
+        prefs[Keys.DAILY_BONUS_CLAIMED] = false
+    }
+
+    private fun isSnapshotResumable(raw: String): Boolean {
+        if (raw.isBlank()) return false
+        return runCatching {
+            val obj = JSONObject(raw)
+            val version = obj.optInt("schemaVersion", 1)
+            if (version != SNAPSHOT_SCHEMA_VERSION && version != LEGACY_SNAPSHOT_SCHEMA_VERSION) {
+                return@runCatching false
+            }
+            val mode = GameMode.valueOf(obj.getString("mode"))
+            if (mode == GameMode.DAILY) {
+                val levelId = obj.getLong("levelId")
+                levelId == CampaignCatalog.seedForDaily(CampaignCatalog.utcDateKey())
+            } else {
+                true
+            }
+        }.getOrDefault(false)
     }
 
     private fun decodeCompletedLevels(raw: String): Map<Int, Int> {
@@ -487,7 +568,9 @@ class AppPreferencesRepository(private val context: Context) {
             if (parts.size == 2) {
                 val lvl = parts[0].toIntOrNull()
                 val paws = parts[1].toIntOrNull()
-                if (lvl != null && paws != null) out[lvl] = paws
+                if (lvl != null && paws != null && lvl in 1..CampaignCatalog.TOTAL_LEVELS && paws in 1..3) {
+                    out[lvl] = paws
+                }
             }
         }
         return out
@@ -504,9 +587,9 @@ class AppPreferencesRepository(private val context: Context) {
     }
 
     /**
-     * Schema v2 snapshot: persists ONLY player progress masks (`revealed`, `flagged`).
+     * Schema v3 snapshot: persists ONLY player progress masks (`revealed`, `flagged`) and bounded undo history.
      * Never persists `hasCat` or `adjacentCats` — those are deterministically rebuilt
-     * from `(levelId, tier, campaignNumber, mode)` on load (W8).
+     * from `(levelId, tier, campaignNumber, mode)` on load.
      */
     private fun serializeGameState(state: GameState): String {
         val obj = JSONObject()
@@ -533,13 +616,28 @@ class AppPreferencesRepository(private val context: Context) {
             arr.put(mask)
         }
         obj.put("masks", arr)
+
+        val undoArr = JSONArray()
+        for (entry in state.undoHistory) {
+            val uObj = JSONObject()
+            uObj.put("prevMistakes", entry.prevMistakes)
+            uObj.put("prevMoves", entry.prevMoves)
+            val diffsArr = JSONArray()
+            for (d in entry.diffs) {
+                val packed = (d.index shl 2) or (if (d.prevRevealed) 1 else 0) or (if (d.prevFlagged) 2 else 0)
+                diffsArr.put(packed)
+            }
+            uObj.put("diffs", diffsArr)
+            undoArr.put(uObj)
+        }
+        obj.put("undo", undoArr)
         return obj.toString()
     }
 
     private fun deserializeGameState(raw: String): GameState? {
         val obj = JSONObject(raw)
         val version = obj.optInt("schemaVersion", 1)
-        if (version != SNAPSHOT_SCHEMA_VERSION) {
+        if (version != SNAPSHOT_SCHEMA_VERSION && version != LEGACY_SNAPSHOT_SCHEMA_VERSION) {
             // Gracefully discard legacy v1 snapshots that stored hasCat in prefs
             return null
         }
@@ -547,7 +645,7 @@ class AppPreferencesRepository(private val context: Context) {
         val levelId = obj.getLong("levelId")
         val campaignNumber = obj.getInt("campaignNumber")
         val mode = GameMode.valueOf(obj.getString("mode"))
-        val tier = obj.getInt("tier")
+        val tier = obj.getInt("tier").coerceIn(1, 5)
         val size = obj.getInt("size")
         val masks = obj.getJSONArray("masks")
 
@@ -575,9 +673,50 @@ class AppPreferencesRepository(private val context: Context) {
                 adjacentCats = clues[idx]
             )
         }
+
+        val maxMistakes = obj.getInt("maxMistakes").coerceAtLeast(1)
+        val mistakes = obj.getInt("mistakes").coerceIn(0, maxMistakes)
+        val hintsUsed = obj.getInt("hintsUsed").coerceAtLeast(0)
+        val moves = obj.getInt("moves").coerceAtLeast(0)
+        val elapsedMs = obj.getLong("elapsedMs").coerceAtLeast(0L)
+
+        val undoHistory = mutableListOf<com.example.core.model.UndoEntry>()
+        val undoArr = obj.optJSONArray("undo")
+        if (undoArr != null) {
+            for (i in 0 until undoArr.length()) {
+                val uObj = undoArr.optJSONObject(i) ?: continue
+                val prevMistakes = uObj.optInt("prevMistakes", 0).coerceIn(0, maxMistakes)
+                val prevMoves = uObj.optInt("prevMoves", 0).coerceAtLeast(0)
+                val diffsArr = uObj.optJSONArray("diffs") ?: continue
+                val diffs = mutableListOf<com.example.core.model.CellDiff>()
+                for (j in 0 until diffsArr.length()) {
+                    val packed = diffsArr.optInt(j, -1)
+                    if (packed < 0) continue
+                    val idx = packed ushr 2
+                    if (idx !in 0 until level.totalCells) continue
+                    diffs.add(
+                        com.example.core.model.CellDiff(
+                            index = idx,
+                            prevRevealed = (packed and 1) != 0,
+                            prevFlagged = (packed and 2) != 0
+                        )
+                    )
+                }
+                if (diffs.isNotEmpty()) {
+                    undoHistory.add(
+                        com.example.core.model.UndoEntry(
+                            diffs = diffs,
+                            prevMistakes = prevMistakes,
+                            prevMoves = prevMoves
+                        )
+                    )
+                }
+            }
+        }
+
         return GameState(
             levelId = level.levelId,
-            campaignNumber = campaignNumber,
+            campaignNumber = if (mode == GameMode.CAMPAIGN) campaignNumber.coerceIn(1, CampaignCatalog.TOTAL_LEVELS) else campaignNumber,
             mode = mode,
             tier = level.tier,
             size = level.size,
@@ -585,13 +724,14 @@ class AppPreferencesRepository(private val context: Context) {
             openingCell = level.openingCell,
             maxTechnique = level.maxTechnique,
             cells = cells,
-            mistakes = obj.getInt("mistakes"),
-            maxMistakes = obj.getInt("maxMistakes"),
-            hintsUsed = obj.getInt("hintsUsed"),
-            moves = obj.getInt("moves"),
-            elapsedMs = obj.getLong("elapsedMs"),
+            mistakes = mistakes,
+            maxMistakes = maxMistakes,
+            hintsUsed = hintsUsed,
+            moves = moves,
+            elapsedMs = elapsedMs,
             flagMode = obj.getBoolean("flagMode"),
-            revived = obj.getBoolean("revived")
+            revived = obj.getBoolean("revived"),
+            undoHistory = undoHistory.takeLast(com.example.core.game.GameEngine.MAX_UNDO_STEPS)
         )
     }
 }

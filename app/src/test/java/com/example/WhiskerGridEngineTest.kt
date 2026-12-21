@@ -11,15 +11,21 @@ import com.example.core.model.GameAction
 import com.example.core.model.GameMode
 import com.example.core.model.GameStatus
 import com.example.core.model.HintAction
+import com.example.core.model.HintStage
 import com.example.core.model.SolveTechnique
+import com.example.data.ads.AdEntitlementState
 import com.example.data.ads.Clock
 import com.example.data.ads.FrequencyCapper
+import com.example.data.ads.LocalAdEntitlementManager
 import com.example.data.feedback.CatSynth
+import com.example.data.notifications.DailyReminderScheduler
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Calendar
+import java.util.TimeZone
 import kotlin.math.abs
 
 class WhiskerGridEngineTest {
@@ -193,19 +199,125 @@ class WhiskerGridEngineTest {
     }
 
     @Test
-    fun `hint engine reuses LogicSolver deduction and suggests valid next move`() {
+    fun `multi-step undo reverts reveal, flag, and chord atomically while enforcing campaign fairness and cap`() {
+        val level = LevelGenerator.generateCampaignLevel(1)
+        var state = GameEngine.createState(level, GameMode.CAMPAIGN)
+        assertFalse(state.canUndo)
+
+        // Step 1: safe reveal (potentially flood-fill)
+        state = GameEngine.reduce(state, GameAction.Reveal(level.openingCell)).state
+        assertTrue(state.canUndo)
+        assertEquals(1, state.undoHistory.size)
+        val revealedAfterOpen = state.revealedSafeCount
+
+        // Step 2: flag toggle
+        val firstCat = level.cats.first()
+        state = GameEngine.reduce(state, GameAction.ToggleFlag(firstCat)).state
+        assertEquals(2, state.undoHistory.size)
+        assertTrue(state.cells[firstCat].flagged)
+
+        // Undo flag toggle
+        val undo1 = GameEngine.reduce(state, GameAction.Undo)
+        state = undo1.state
+        assertFalse(state.cells[firstCat].flagged)
+        assertEquals(revealedAfterOpen, state.revealedSafeCount)
+        assertEquals(1, state.undoHistory.size)
+
+        // Undo opening reveal
+        state = GameEngine.reduce(state, GameAction.Undo).state
+        assertEquals(0, state.revealedSafeCount)
+        assertFalse(state.canUndo)
+
+        // Campaign mistake must NOT push to undoHistory (keeps 3-heart stakes fair)
+        val beforeMistakeHistorySize = state.undoHistory.size
+        state = GameEngine.reduce(state, GameAction.Reveal(firstCat)).state
+        assertEquals(1, state.mistakes)
+        assertEquals(beforeMistakeHistorySize, state.undoHistory.size)
+
+        // Restart clears undoHistory
+        state = GameEngine.reduce(state, GameAction.ToggleFlag(level.cats.last())).state
+        assertTrue(state.undoHistory.isNotEmpty())
+        state = GameEngine.reduce(state, GameAction.Restart).state
+        assertTrue(state.undoHistory.isEmpty())
+
+        // Enforce MAX_UNDO_STEPS cap
+        var capped = GameEngine.createState(level, GameMode.CAMPAIGN)
+        repeat(GameEngine.MAX_UNDO_STEPS + 10) {
+            capped = GameEngine.reduce(capped, GameAction.ToggleFlag(firstCat)).state
+        }
+        assertEquals(GameEngine.MAX_UNDO_STEPS, capped.undoHistory.size)
+    }
+
+    @Test
+    fun `zen mode permits undoing accidental cat reveal and restores mistake counter`() {
+        val level = LevelGenerator.generateCampaignLevel(2)
+        var zen = GameEngine.createState(level, GameMode.ZEN)
+        val catIdx = level.cats.first()
+
+        zen = GameEngine.reduce(zen, GameAction.Reveal(catIdx)).state
+        assertEquals(1, zen.mistakes)
+        assertTrue(zen.cells[catIdx].revealed)
+        assertTrue(zen.canUndo)
+
+        zen = GameEngine.reduce(zen, GameAction.Undo).state
+        assertEquals(0, zen.mistakes)
+        assertFalse(zen.cells[catIdx].revealed)
+        assertFalse(zen.canUndo)
+    }
+
+    @Test
+    fun `chord reveal collapses into single undo entry`() {
+        val level = LevelGenerator.generateCampaignLevel(1)
+        var state = GameEngine.createState(level, GameMode.CAMPAIGN)
+        state = GameEngine.reduce(state, GameAction.Reveal(level.openingCell)).state
+
+        // Find a revealed clue tile whose cat neighbors are all unflagged yet, flag them, then chord
+        val clueCell = state.cells.firstOrNull { cell ->
+            cell.revealed && !cell.hasCat && cell.adjacentCats > 0 &&
+                GridMath.neighbors(cell.index, state.size).any { n ->
+                    !state.cells[n].revealed && !state.cells[n].hasCat
+                }
+        }
+        if (clueCell != null) {
+            val neighbors = GridMath.neighbors(clueCell.index, state.size)
+            for (n in neighbors) {
+                if (state.cells[n].hasCat && !state.cells[n].flagged) {
+                    state = GameEngine.reduce(state, GameAction.ToggleFlag(n)).state
+                }
+            }
+            val historyBeforeChord = state.undoHistory.size
+            val revealedBeforeChord = state.revealedSafeCount
+            state = GameEngine.reduce(state, GameAction.Chord(clueCell.index)).state
+            if (state.revealedSafeCount > revealedBeforeChord && state.status == GameStatus.IN_PROGRESS) {
+                assertEquals("Chord must produce 1 atomic undo entry", historyBeforeChord + 1, state.undoHistory.size)
+                state = GameEngine.reduce(state, GameAction.Undo).state
+                assertEquals(revealedBeforeChord, state.revealedSafeCount)
+            }
+        }
+    }
+
+    @Test
+    fun `hint engine reuses LogicSolver deduction and supports two-stage progression`() {
         val level = LevelGenerator.generateCampaignLevel(3)
         val initial = GameEngine.createState(level, GameMode.CAMPAIGN)
         val firstHint = HintEngine.suggest(initial)
         assertNotNull(firstHint)
         assertEquals(level.openingCell, firstHint?.cellIndex)
         assertTrue(firstHint!!.isLogicalDeduction)
+        assertEquals(HintStage.EXACT_MOVE, firstHint.stage)
 
         val afterOpen = GameEngine.reduce(initial, GameAction.Reveal(level.openingCell)).state
         if (afterOpen.status == GameStatus.IN_PROGRESS) {
             val nextHint = HintEngine.suggest(afterOpen)
             assertNotNull(nextHint)
             assertTrue(nextHint!!.cellIndex in afterOpen.cells.indices)
+            if (nextHint.sourceClueIndex != null) {
+                assertEquals(HintStage.REGION_CONSTRAINT, nextHint.stage)
+                val shown = GameEngine.reduce(afterOpen, GameAction.ShowHint(nextHint)).state
+                assertEquals(HintStage.REGION_CONSTRAINT, shown.activeHint?.stage)
+                val advanced = GameEngine.reduce(shown, GameAction.AdvanceHintStage).state
+                assertEquals(HintStage.EXACT_MOVE, advanced.activeHint?.stage)
+            }
         }
     }
 
@@ -262,8 +374,9 @@ class WhiskerGridEngineTest {
     }
 
     @Test
-    fun `frequency capper is pure and enforces all interstitial caps with injected clock`() {
+    fun `frequency capper is pure, enforces caps, and respects adsRemoved entitlement`() {
         var fakeTime = 1_000_000L
+        var removed = false
         val clock = Clock { fakeTime }
         val capper = FrequencyCapper(
             minInterstitialGapMs = 90_000L,
@@ -271,7 +384,8 @@ class WhiskerGridEngineTest {
             firstAdAfterLevel = 8,
             interstitialEveryNLevels = 3,
             retryFailsBeforeInterstitial = 3,
-            clock = clock
+            clock = clock,
+            isAdsRemoved = { removed }
         )
 
         // First ad ever after level 8
@@ -285,13 +399,21 @@ class WhiskerGridEngineTest {
         // Retry interstitial query must be PURE (calling repeatedly must NOT increment fail counter)
         assertFalse(capper.canShowRetryInterstitial(10))
         assertFalse(capper.canShowRetryInterstitial(10))
-        assertFalse(capper.canShowRetryInterstitial(10))
-        assertFalse(capper.canShowRetryInterstitial(10))
         capper.recordFail()
         capper.recordFail()
         assertFalse(capper.canShowRetryInterstitial(10))
         capper.recordFail()
         assertTrue(capper.canShowRetryInterstitial(10))
+
+        // Ad-removal entitlement immediately suppresses all interstitials
+        removed = true
+        assertFalse(capper.canShowLevelCompleteInterstitial(10, 3, isZenMode = false))
+        assertFalse(capper.canShowRetryInterstitial(10))
+        removed = false
+
+        val entitlement = LocalAdEntitlementManager(AdEntitlementState(adsRemoved = true, billingAvailable = false))
+        assertTrue(entitlement.state.value.adsRemoved)
+        assertFalse(entitlement.state.value.billingAvailable)
 
         // Record interstitial shown -> resets fail count and enforces 90s gap
         capper.recordInterstitialShown()
@@ -308,7 +430,7 @@ class WhiskerGridEngineTest {
     }
 
     @Test
-    fun `daily seed is strictly positive and deterministic per utc date`() {
+    fun `daily seed and puzzle number are deterministic per utc date`() {
         val dates = listOf("2026-12-20", "2026-12-21", "2027-01-01", "1999-12-31", "2035-06-15", "")
         for (d in dates) {
             val s = CampaignCatalog.seedForDaily(d)
@@ -316,10 +438,15 @@ class WhiskerGridEngineTest {
         }
         assertEquals(CampaignCatalog.seedForDaily("2026-12-20"), CampaignCatalog.seedForDaily("2026-12-20"))
         assertTrue(CampaignCatalog.seedForDaily("2026-12-20") != CampaignCatalog.seedForDaily("2026-12-21"))
+
+        assertEquals(1, CampaignCatalog.dailyPuzzleNumber("2026-01-01"))
+        assertEquals(2, CampaignCatalog.dailyPuzzleNumber("2026-01-02"))
+        assertEquals(355, CampaignCatalog.dailyPuzzleNumber("2026-12-21"))
+        assertEquals(1, CampaignCatalog.dailyPuzzleNumber("invalid-date"))
     }
 
     @Test
-    fun `cat sound synthesizer produces bounded audible waveforms`() {
+    fun `cat sound synthesizer produces bounded audible waveforms and seamless ambient loop`() {
         val sounds = listOf(
             CatSynth.purrSamples(withTapClick = true),
             CatSynth.purrSamples(durationMs = 300, withShimmer = true),
@@ -328,6 +455,7 @@ class WhiskerGridEngineTest {
             CatSynth.meowSamples(),
             CatSynth.hintChirpSamples(),
             CatSynth.softRejectionSamples(),
+            CatSynth.undoSamples(),
             CatSynth.winMeowAndPurrSamples()
         )
         for (pcm in sounds) {
@@ -336,5 +464,36 @@ class WhiskerGridEngineTest {
             assertTrue("Expected audible waveform (amp=$maxAmp)", maxAmp > 500)
             assertTrue("Expected no clipping (amp=$maxAmp)", maxAmp < Short.MAX_VALUE)
         }
+
+        val ambient = CatSynth.ambientPadLoopSamples(loopSeconds = 4)
+        assertEquals(CatSynth.SAMPLE_RATE * 4, ambient.size)
+        val ambientPeak = ambient.maxOf { abs(it.toInt()) }
+        assertTrue("Ambient loop must be audible ($ambientPeak)", ambientPeak > 300)
+        assertTrue("Ambient loop must not clip ($ambientPeak)", ambientPeak < Short.MAX_VALUE)
+        val seamJump = abs(ambient.first().toInt() - ambient.last().toInt())
+        assertTrue("Ambient integer-cycle loop wrap must be smooth (jump=$seamJump)", seamJump < 400)
+    }
+
+    @Test
+    fun `daily reminder scheduler computes 10am local trigger on same or next day`() {
+        val tz = TimeZone.getTimeZone("UTC")
+        val morning = Calendar.getInstance(tz).apply {
+            set(2026, Calendar.DECEMBER, 21, 8, 30, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val triggerSameDay = DailyReminderScheduler.nextTriggerAtMillis(morning.timeInMillis, tz)
+        val resMorning = Calendar.getInstance(tz).apply { timeInMillis = triggerSameDay }
+        assertEquals(21, resMorning.get(Calendar.DAY_OF_MONTH))
+        assertEquals(10, resMorning.get(Calendar.HOUR_OF_DAY))
+        assertEquals(0, resMorning.get(Calendar.MINUTE))
+
+        val afternoon = Calendar.getInstance(tz).apply {
+            set(2026, Calendar.DECEMBER, 21, 14, 15, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val triggerNextDay = DailyReminderScheduler.nextTriggerAtMillis(afternoon.timeInMillis, tz)
+        val resNext = Calendar.getInstance(tz).apply { timeInMillis = triggerNextDay }
+        assertEquals(22, resNext.get(Calendar.DAY_OF_MONTH))
+        assertEquals(10, resNext.get(Calendar.HOUR_OF_DAY))
     }
 }

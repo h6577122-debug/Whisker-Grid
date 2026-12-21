@@ -148,8 +148,8 @@ fun HomeScreen(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    imageVector = androidx.compose.material.icons.Icons.Rounded.Edit,
-                                    contentDescription = "Customize avatar",
+                                    imageVector = Icons.Rounded.Edit,
+                                    contentDescription = stringResource(R.string.home_avatar_cd),
                                     tint = MaterialTheme.colorScheme.onPrimary,
                                     modifier = Modifier.size(10.dp)
                                 )
@@ -233,12 +233,12 @@ fun HomeScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Unfinished board waiting",
+                                text = stringResource(R.string.home_resume_title),
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer
                             )
                             Text(
-                                text = "Pick up right where you left off",
+                                text = stringResource(R.string.home_resume_subtitle),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
                             )
@@ -249,7 +249,7 @@ fun HomeScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.PlayArrow,
-                                contentDescription = "Resume saved game",
+                                contentDescription = stringResource(R.string.home_resume_cd),
                                 tint = MaterialTheme.colorScheme.onSecondary,
                                 modifier = Modifier
                                     .padding(7.dp)
@@ -303,7 +303,7 @@ fun HomeScreen(
                                         color = MaterialTheme.colorScheme.primaryContainer
                                     ) {
                                         Text(
-                                            text = "Ch. ${chapter.number} · ${chapter.title}",
+                                            text = stringResource(R.string.home_chapter_chip, chapter.number, chapter.title),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -311,12 +311,12 @@ fun HomeScreen(
                                     }
                                     Spacer(Modifier.height(10.dp))
                                     Text(
-                                        text = "Level $nextLevel",
+                                        text = stringResource(R.string.home_level_heading, nextLevel),
                                         style = MaterialTheme.typography.displaySmall,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = "${chapter.size}×${chapter.size} cozy grid · Tier ${chapter.tier}",
+                                        text = stringResource(R.string.home_grid_tier_subtitle, chapter.size, chapter.tier),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -334,12 +334,12 @@ fun HomeScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "Chapter progress",
+                                    text = stringResource(R.string.home_chapter_progress),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
-                                    text = "$clearedInChapter / ${CampaignCatalog.LEVELS_PER_CHAPTER}",
+                                    text = stringResource(R.string.home_chapter_fraction, clearedInChapter, CampaignCatalog.LEVELS_PER_CHAPTER),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary
@@ -553,16 +553,17 @@ fun HomeScreen(
                                     )
                                 }
                             }
+                            val zenTierCd = stringResource(R.string.home_zen_tier_cd, zenTier)
                             Surface(
                                 shape = RoundedCornerShape(50),
                                 color = MaterialTheme.colorScheme.surfaceVariant,
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
                                     .clickable { zenTier = (zenTier % 5) + 1 }
-                                    .semantics { contentDescription = "Zen board tier $zenTier, tap to cycle" }
+                                    .semantics { contentDescription = zenTierCd }
                             ) {
                                 Text(
-                                    text = "T$zenTier",
+                                    text = stringResource(R.string.home_zen_tier_badge, zenTier),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,

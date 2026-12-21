@@ -5,7 +5,9 @@ import android.app.Activity
 enum class AdPlacement {
     LEVEL_COMPLETE_INTERSTITIAL,
     LEVEL_RETRY_INTERSTITIAL,
-    HINT_REWARDED
+    HINT_REWARDED,
+    SECOND_CHANCE_REWARDED,
+    DAILY_BONUS_REWARDED
 }
 
 enum class AdLoadState { READY, LOADING, NO_FILL }
@@ -26,7 +28,7 @@ interface AdController {
 }
 
 /**
- * Injectable clock for deterministic unit testing of frequency caps (W9).
+ * Injectable clock for deterministic unit testing of frequency caps.
  */
 fun interface Clock {
     fun nowMs(): Long
@@ -37,7 +39,7 @@ fun interface Clock {
 }
 
 /**
- * Enforces all monetization frequency caps and family-safe ads-only rules (W4 + W9).
+ * Enforces all monetization frequency caps and family-safe ads-only rules.
  * All `canShow*` methods are pure — state mutation happens only in `record*`.
  */
 class FrequencyCapper(
@@ -46,7 +48,8 @@ class FrequencyCapper(
     private val firstAdAfterLevel: Int = 2,
     private val interstitialEveryNLevels: Int = 2,
     private val retryFailsBeforeInterstitial: Int = 2,
-    private val clock: Clock = Clock.SYSTEM
+    private val clock: Clock = Clock.SYSTEM,
+    private val isAdsRemoved: () -> Boolean = { false }
 ) {
     private var lastInterstitialShownAtMs: Long = 0L
     private var sessionInterstitialsShown: Int = 0
@@ -56,9 +59,10 @@ class FrequencyCapper(
         totalLevelsWon: Int,
         levelsSinceLastInterstitial: Int,
         isZenMode: Boolean,
-        nowMs: Long = clock.nowMs()
+        nowMs: Long = clock.nowMs(),
+        adsRemoved: Boolean = false
     ): Boolean {
-        if (isZenMode) return false
+        if (adsRemoved || isAdsRemoved() || isZenMode) return false
         if (totalLevelsWon < firstAdAfterLevel) return false
         if (levelsSinceLastInterstitial < interstitialEveryNLevels) return false
         if (sessionInterstitialsShown >= maxInterstitialsPerSession) return false
@@ -79,9 +83,10 @@ class FrequencyCapper(
     fun canShowRetryInterstitial(
         totalLevelsWon: Int,
         isZenMode: Boolean = false,
-        nowMs: Long = clock.nowMs()
+        nowMs: Long = clock.nowMs(),
+        adsRemoved: Boolean = false
     ): Boolean {
-        if (isZenMode || totalLevelsWon < firstAdAfterLevel) return false
+        if (adsRemoved || isAdsRemoved() || isZenMode || totalLevelsWon < firstAdAfterLevel) return false
         if (failsSinceRetryInterstitial < retryFailsBeforeInterstitial) return false
         if (sessionInterstitialsShown >= maxInterstitialsPerSession) return false
         if (lastInterstitialShownAtMs > 0L && nowMs - lastInterstitialShownAtMs < minInterstitialGapMs) {
@@ -130,7 +135,9 @@ class FakeAdController(
                 }
                 nextInterstitialResult
             }
-            AdPlacement.HINT_REWARDED -> nextRewardResult
+            AdPlacement.HINT_REWARDED,
+            AdPlacement.SECOND_CHANCE_REWARDED,
+            AdPlacement.DAILY_BONUS_REWARDED -> nextRewardResult
         }
     }
 

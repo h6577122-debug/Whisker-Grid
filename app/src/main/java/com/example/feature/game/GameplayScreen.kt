@@ -31,14 +31,18 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.AllInclusive
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
@@ -53,6 +57,8 @@ import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -75,7 +81,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -96,6 +101,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.core.common.CampaignCatalog
 import com.example.core.designsystem.CozyConfettiOverlay
@@ -110,6 +116,7 @@ import com.example.core.model.GameMode
 import com.example.core.model.GameStatus
 import com.example.core.model.HintAction
 import com.example.core.model.HintReason
+import com.example.core.model.HintStage
 import com.example.core.model.HintSuggestion
 import com.example.core.model.PlayerProfile
 import com.example.core.model.SettingsState
@@ -152,6 +159,9 @@ fun GameplayScreen(
     onDismissTutorial: () -> Unit,
     onToggleSound: (Boolean) -> Unit,
     onToggleHaptics: (Boolean) -> Unit,
+    onUndo: () -> Unit = {},
+    onAdvanceHintStage: () -> Unit = {},
+    onRequestSecondChance: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     BackHandler {
@@ -201,10 +211,16 @@ fun GameplayScreen(
         return
     }
 
+    var peekingBoard by remember(game.levelId, game.status, game.revived) {
+        mutableStateOf(false)
+    }
+
     // Subtle celebratory callout on generous flood-fills
-    var sweepCount by remember { mutableStateOf<Int?>(null) }
-    LaunchedEffect(game.moves, game.lastRevealedCells.size) {
-        if (game.status == GameStatus.IN_PROGRESS && game.lastRevealedCells.size >= 5) {
+    var sweepCount by remember(game.levelId, game.mode) { mutableStateOf<Int?>(null) }
+    LaunchedEffect(game.moves, game.lastRevealedCells.size, game.status) {
+        if (game.moves == 0 || game.status != GameStatus.IN_PROGRESS) {
+            sweepCount = null
+        } else if (game.lastRevealedCells.size >= 5) {
             sweepCount = game.lastRevealedCells.size
             delay(1600L)
             sweepCount = null
@@ -224,7 +240,9 @@ fun GameplayScreen(
         WarmGridAtmosphere(
             accentColor = MaterialTheme.colorScheme.primary,
             secondaryColor = MaterialTheme.colorScheme.secondary,
-            modifier = Modifier.fillMaxSize().alpha(0.65f)
+            modifier = Modifier
+                .fillMaxSize()
+                .alpha(0.65f)
         )
 
         Column(
@@ -399,6 +417,49 @@ fun GameplayScreen(
                     }
                 }
 
+                // Non-color-only accessible mistake callout pill
+                val mistakeIndex = game.lastMistakeCell
+                AnimatedVisibility(
+                    visible = mistakeIndex != null && game.status == GameStatus.IN_PROGRESS,
+                    enter = fadeIn() + slideInVertically { -it / 2 },
+                    exit = fadeOut()
+                ) {
+                    if (mistakeIndex != null) {
+                        val coord = coordinateLabel(mistakeIndex, game.size)
+                        val triesLeft = (game.maxMistakes - game.mistakes).coerceAtLeast(0)
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.errorContainer,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("game_mistake_callout")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.WarningAmber,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = if (game.mode == GameMode.ZEN) {
+                                        stringResource(R.string.game_mistake_callout_zen, coord)
+                                    } else {
+                                        stringResource(R.string.game_mistake_callout, coord, triesLeft)
+                                    },
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onErrorContainer
+                                )
+                            }
+                        }
+                    }
+                }
+
                 // Sweep celebration pill
                 AnimatedVisibility(
                     visible = sweepCount != null,
@@ -422,7 +483,7 @@ fun GameplayScreen(
                 }
 
                 // 5-step hands-on FTUE tutorial strip (non-blocking, W12)
-                AnimatedVisibility(visible = !profile.tutorialCompleted && sweepCount == null) {
+                AnimatedVisibility(visible = !profile.tutorialCompleted && sweepCount == null && game.activeHint == null) {
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.92f),
@@ -462,80 +523,108 @@ fun GameplayScreen(
                     }
                 }
 
-                // Active Hint explanation card
+                // Active 2-Stage Hint Explanation Card
                 AnimatedVisibility(
                     visible = game.activeHint != null,
                     enter = fadeIn() + scaleIn(initialScale = 0.96f),
                     exit = fadeOut()
                 ) {
                     game.activeHint?.let { hint ->
-                        val colChar = ('A' + GridMath.col(hint.cellIndex, game.size))
-                        val rowNum = GridMath.row(hint.cellIndex, game.size) + 1
-                        val coordLabel = "$colChar$rowNum"
-                        val cardBg = when (hint.action) {
-                            HintAction.REVEAL_SAFE -> MaterialTheme.colorScheme.secondaryContainer
-                            HintAction.FLAG_CAT -> MaterialTheme.colorScheme.errorContainer
-                            HintAction.REMOVE_WRONG_FLAG -> MaterialTheme.colorScheme.tertiaryContainer
+                        val coordLabel = coordinateLabel(hint.cellIndex, game.size)
+                        val isRegionStage = hint.stage == HintStage.REGION_CONSTRAINT
+                        val cardBg = when {
+                            isRegionStage -> MaterialTheme.colorScheme.tertiaryContainer
+                            hint.action == HintAction.REVEAL_SAFE -> MaterialTheme.colorScheme.secondaryContainer
+                            hint.action == HintAction.FLAG_CAT -> MaterialTheme.colorScheme.errorContainer
+                            else -> MaterialTheme.colorScheme.tertiaryContainer
                         }
-                        val cardFg = when (hint.action) {
-                            HintAction.REVEAL_SAFE -> MaterialTheme.colorScheme.onSecondaryContainer
-                            HintAction.FLAG_CAT -> MaterialTheme.colorScheme.onErrorContainer
-                            HintAction.REMOVE_WRONG_FLAG -> MaterialTheme.colorScheme.onTertiaryContainer
+                        val cardFg = when {
+                            isRegionStage -> MaterialTheme.colorScheme.onTertiaryContainer
+                            hint.action == HintAction.REVEAL_SAFE -> MaterialTheme.colorScheme.onSecondaryContainer
+                            hint.action == HintAction.FLAG_CAT -> MaterialTheme.colorScheme.onErrorContainer
+                            else -> MaterialTheme.colorScheme.onTertiaryContainer
                         }
-                        val cardBorder = when (hint.action) {
-                            HintAction.REVEAL_SAFE -> MaterialTheme.colorScheme.secondary
-                            HintAction.FLAG_CAT -> MaterialTheme.colorScheme.error
-                            HintAction.REMOVE_WRONG_FLAG -> MaterialTheme.colorScheme.tertiary
+                        val cardBorder = when {
+                            isRegionStage -> MaterialTheme.colorScheme.tertiary
+                            hint.action == HintAction.REVEAL_SAFE -> MaterialTheme.colorScheme.secondary
+                            hint.action == HintAction.FLAG_CAT -> MaterialTheme.colorScheme.error
+                            else -> MaterialTheme.colorScheme.tertiary
                         }
-                        val actionTitle = when (hint.action) {
-                            HintAction.REVEAL_SAFE -> "${stringResource(R.string.game_mode_reveal)} · $coordLabel"
-                            HintAction.FLAG_CAT -> "${stringResource(R.string.game_mode_flag)} · $coordLabel"
-                            HintAction.REMOVE_WRONG_FLAG -> coordLabel
+                        val actionTitle = if (isRegionStage) {
+                            val clueCoords = listOfNotNull(hint.sourceClueIndex, hint.secondaryClueIndex)
+                                .joinToString(" & ") { coordinateLabel(it, game.size) }
+                            if (clueCoords.isNotBlank()) {
+                                "${stringResource(R.string.game_hint_stage_region)} · $clueCoords"
+                            } else {
+                                stringResource(R.string.game_hint_stage_region)
+                            }
+                        } else {
+                            when (hint.action) {
+                                HintAction.REVEAL_SAFE -> "${stringResource(R.string.game_mode_reveal)} · $coordLabel"
+                                HintAction.FLAG_CAT -> "${stringResource(R.string.game_mode_flag)} · $coordLabel"
+                                HintAction.REMOVE_WRONG_FLAG -> coordLabel
+                            }
                         }
-                        val actionIcon = when (hint.action) {
-                            HintAction.REVEAL_SAFE -> Icons.Rounded.CheckCircle
-                            HintAction.FLAG_CAT -> Icons.Rounded.Pets
-                            HintAction.REMOVE_WRONG_FLAG -> Icons.Rounded.Lightbulb
+                        val actionIcon = when {
+                            isRegionStage -> Icons.Rounded.Lightbulb
+                            hint.action == HintAction.REVEAL_SAFE -> Icons.Rounded.CheckCircle
+                            hint.action == HintAction.FLAG_CAT -> Icons.Rounded.Pets
+                            else -> Icons.Rounded.Lightbulb
                         }
                         Surface(
                             shape = RoundedCornerShape(18.dp),
                             color = cardBg,
                             border = BorderStroke(1.5.dp, cardBorder.copy(alpha = 0.7f)),
                             shadowElevation = 2.dp,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("game_hint_card")
                         ) {
-                            Row(
-                                modifier = Modifier.padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = actionIcon,
-                                    contentDescription = null,
-                                    tint = cardFg,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(Modifier.width(10.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = actionTitle,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Bold,
-                                        color = cardFg
-                                    )
-                                    Text(
-                                        text = localizedHintReason(hint),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontWeight = FontWeight.Medium,
-                                        color = cardFg.copy(alpha = 0.9f)
-                                    )
-                                }
-                                IconButton(onClick = onDismissHint) {
+                            Column(modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(
-                                        imageVector = Icons.Rounded.Close,
-                                        contentDescription = stringResource(R.string.cd_dismiss_hint),
+                                        imageVector = actionIcon,
+                                        contentDescription = null,
                                         tint = cardFg,
-                                        modifier = Modifier.size(18.dp)
+                                        modifier = Modifier.size(20.dp)
                                     )
+                                    Spacer(Modifier.width(10.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = actionTitle,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold,
+                                            color = cardFg
+                                        )
+                                        Text(
+                                            text = localizedHintReason(hint),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.Medium,
+                                            color = cardFg.copy(alpha = 0.9f)
+                                        )
+                                    }
+                                    if (isRegionStage) {
+                                        TextButton(
+                                            onClick = onAdvanceHintStage,
+                                            modifier = Modifier
+                                                .heightIn(min = 48.dp)
+                                                .testTag("game_hint_advance_button")
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.game_hint_reveal_exact),
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = cardFg
+                                            )
+                                        }
+                                    }
+                                    IconButton(onClick = onDismissHint) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Close,
+                                            contentDescription = stringResource(R.string.cd_dismiss_hint),
+                                            tint = cardFg,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -581,8 +670,9 @@ fun GameplayScreen(
                 val gap = if (game.size >= 8) 4.dp else 6.dp
                 val boardPadding = 10.dp
                 val usable = maxBoardSide - boardPadding * 2
-                val cellSize = ((usable - gap * (game.size - 1)) / game.size).coerceAtLeast(30.dp)
+                val cellSize = ((usable - gap * (game.size - 1)) / game.size).coerceIn(22.dp, 58.dp)
                 val colLabels = remember(game.size) { List(game.size) { ('A' + it).toString() } }
+                val adjacency = remember(game.size) { GridMath.computeAdjacencyTable(game.size) }
 
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     // Column headers (A, B, C...)
@@ -624,7 +714,7 @@ fun GameplayScreen(
                         // Elevated ceramic puzzle board tray
                         Surface(
                             shape = RoundedCornerShape(26.dp),
-                            color = if (boardColors.isDark) Color(0xFF231C18) else Color(0xFFF3E7D5),
+                            color = boardColors.trayBackground,
                             border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outlineVariant),
                             shadowElevation = 6.dp,
                             modifier = Modifier
@@ -657,15 +747,25 @@ fun GameplayScreen(
                                                             adjacentCats = cell.adjacentCats
                                                         )
                                                     }
-                                                    val isHinted = game.activeHint?.cellIndex == idx
-                                                    val hintAction = game.activeHint?.takeIf { it.cellIndex == idx }?.action
-                                                    val isHintSource = game.activeHint?.sourceClueIndex == idx
+                                                    val hint = game.activeHint
+                                                    val isHinted = hint != null &&
+                                                        hint.stage == HintStage.EXACT_MOVE &&
+                                                        hint.cellIndex == idx
+                                                    val hintAction = if (isHinted) hint.action else null
+                                                    val isHintSource = hint != null &&
+                                                        (hint.sourceClueIndex == idx || hint.secondaryClueIndex == idx)
                                                     val isOpeningSpot = game.moves == 0 && idx == game.openingCell
                                                     val isJustMistake = game.lastMistakeCell == idx && cell.revealed && cell.hasCat
                                                     val isSatisfiedClue = cell.revealed && !cell.hasCat && cell.adjacentCats > 0 && run {
-                                                        val flaggedN = GridMath.neighbors(idx, game.size)
-                                                            .count { game.cells[it].flagged || (game.cells[it].revealed && game.cells[it].hasCat) }
-                                                        flaggedN == cell.adjacentCats
+                                                        val neighbors = adjacency[idx]
+                                                        var flaggedCount = 0
+                                                        for (nIdx in neighbors) {
+                                                            val nc = game.cells[nIdx]
+                                                            if (nc.flagged || (nc.revealed && nc.hasCat)) {
+                                                                flaggedCount++
+                                                            }
+                                                        }
+                                                        flaggedCount == cell.adjacentCats
                                                     }
                                                     val autoShowCatOnWin = game.status == GameStatus.WON && cell.hasCat
 
@@ -698,105 +798,153 @@ fun GameplayScreen(
                 }
             }
 
-            // Bottom One-Handed Controls Bar
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(22.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    shadowElevation = 3.dp,
-                    modifier = Modifier.weight(1f)
+            // Bottom One-Handed Controls Bar (or Peek Return pill if inspecting finished board)
+            if (game.status != GameStatus.IN_PROGRESS && peekingBoard) {
+                Button(
+                    onClick = { peekingBoard = false },
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp)
+                        .heightIn(min = 52.dp)
+                        .testTag("peek_back_to_results_button")
                 ) {
-                    Row(
-                        modifier = Modifier.padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        ModeChip(
-                            label = stringResource(R.string.game_mode_reveal),
-                            selected = !game.flagMode,
-                            onClick = { if (game.flagMode) onToggleFlagMode() },
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Rounded.TouchApp,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            },
-                            testTag = "mode_reveal_button",
-                            modifier = Modifier.weight(1f)
-                        )
-                        ModeChip(
-                            label = stringResource(R.string.game_mode_flag),
-                            selected = game.flagMode,
-                            onClick = { if (!game.flagMode) onToggleFlagMode() },
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Rounded.Pets,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            },
-                            testTag = "mode_flag_button",
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
+                    Icon(Icons.Rounded.Visibility, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.game_back_to_results))
                 }
-
-                // Tactile Hint Keycap Button (always plays a rewarded ad first)
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.35f),
-                    modifier = Modifier.height(56.dp)
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Button(
-                        onClick = onRequestHint,
-                        enabled = !uiState.hintAdLoading,
+                    // Undo button (>= 48dp touch target)
+                    Surface(
                         shape = RoundedCornerShape(18.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                        ),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                        modifier = Modifier
-                            .padding(bottom = 3.dp)
-                            .height(53.dp)
-                            .testTag("game_hint_button")
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        shadowElevation = 2.dp
                     ) {
-                        if (uiState.hintAdLoading) {
-                            androidx.compose.material3.CircularProgressIndicator(
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.onTertiaryContainer,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        } else {
+                        IconButton(
+                            onClick = onUndo,
+                            enabled = game.canUndo && !uiState.paused,
+                            modifier = Modifier
+                                .size(52.dp)
+                                .testTag("game_undo_button")
+                        ) {
                             Icon(
-                                imageVector = Icons.Rounded.PlayCircle,
-                                contentDescription = stringResource(R.string.game_hint),
-                                modifier = Modifier.size(20.dp)
+                                imageVector = Icons.AutoMirrored.Rounded.Undo,
+                                contentDescription = stringResource(R.string.game_undo_cd),
+                                tint = if (game.canUndo && !uiState.paused) {
+                                    MaterialTheme.colorScheme.onSurface
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+                                }
                             )
                         }
-                        Spacer(Modifier.width(6.dp))
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = stringResource(R.string.game_hint),
-                                style = MaterialTheme.typography.labelLarge,
-                                maxLines = 1
+                    }
+
+                    // Reveal / Flag Cat Switch
+                    Surface(
+                        shape = RoundedCornerShape(22.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        shadowElevation = 3.dp,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            ModeChip(
+                                label = stringResource(R.string.game_mode_reveal),
+                                selected = !game.flagMode,
+                                onClick = { if (game.flagMode) onToggleFlagMode() },
+                                icon = {
+                                    Icon(
+                                        imageVector = Icons.Rounded.TouchApp,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                },
+                                testTag = "mode_reveal_button",
+                                modifier = Modifier.weight(1f)
                             )
-                            Text(
-                                text = stringResource(R.string.game_hint_ad_badge),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 9.sp,
-                                    lineHeight = 10.sp
-                                ),
-                                color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f),
-                                maxLines = 1
+                            ModeChip(
+                                label = stringResource(R.string.game_mode_flag),
+                                selected = game.flagMode,
+                                onClick = { if (!game.flagMode) onToggleFlagMode() },
+                                icon = {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Pets,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                },
+                                testTag = "mode_flag_button",
+                                modifier = Modifier.weight(1f)
                             )
+                        }
+                    }
+
+                    // Tactile Hint Keycap Button (consumes free hints first, then optional rewarded ad)
+                    val hasFreeHints = profile.freeHintsRemaining > 0
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.35f),
+                        modifier = Modifier.height(56.dp)
+                    ) {
+                        Button(
+                            onClick = onRequestHint,
+                            enabled = !uiState.hintAdLoading,
+                            shape = RoundedCornerShape(18.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                            ),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            modifier = Modifier
+                                .padding(bottom = 3.dp)
+                                .height(53.dp)
+                                .testTag("game_hint_button")
+                        ) {
+                            if (uiState.hintAdLoading) {
+                                CircularProgressIndicator(
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = if (hasFreeHints) Icons.Rounded.Lightbulb else Icons.Rounded.PlayCircle,
+                                    contentDescription = stringResource(R.string.game_hint),
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
+                            Spacer(Modifier.width(5.dp))
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = stringResource(R.string.game_hint),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1
+                                )
+                                Text(
+                                    text = if (hasFreeHints) {
+                                        stringResource(R.string.game_hint_free_count, profile.freeHintsRemaining)
+                                    } else {
+                                        stringResource(R.string.game_hint_ad_badge)
+                                    },
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 9.sp,
+                                        lineHeight = 10.sp
+                                    ),
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f),
+                                    maxLines = 1
+                                )
+                            }
                         }
                     }
                 }
@@ -882,42 +1030,62 @@ fun GameplayScreen(
             }
         }
 
-        // Win / Loss Result Modal
+        // Win / Loss Result Modal (hidden while user inspects board with Peek)
         AnimatedVisibility(
-            visible = game.status != GameStatus.IN_PROGRESS,
+            visible = game.status != GameStatus.IN_PROGRESS && !peekingBoard,
             enter = fadeIn(tween(240)),
             exit = fadeOut()
         ) {
             val finalElapsedMs by elapsedMsFlow.collectAsStateWithLifecycle()
+            val isDailyMode = game.mode == GameMode.DAILY
+            val canRetryLoss = !(isDailyMode && uiState.dailyAttemptsExhausted)
             if (game.status == GameStatus.WON) {
                 ResultDialog(
                     isWin = true,
+                    isDailyMode = isDailyMode,
+                    canRetry = true,
                     paws = uiState.lastPawsEarned.coerceAtLeast(game.computePaws()),
                     yarnEarned = uiState.lastYarnEarned,
                     moves = game.moves,
                     durationMs = finalElapsedMs,
                     skin = profile.equippedSkin,
                     reduceMotion = settings.reduceMotion,
-                    onPrimary = onNextLevel,
+                    canRevive = false,
+                    reviveLoading = false,
+                    onRevive = {},
+                    onPeekBoard = { peekingBoard = true },
+                    onPrimary = if (isDailyMode) onExitHome else onNextLevel,
                     onSecondary = onRestart,
                     onHome = onExitHome
                 )
             } else if (game.status == GameStatus.LOST) {
                 ResultDialog(
                     isWin = false,
+                    isDailyMode = isDailyMode,
+                    canRetry = canRetryLoss,
                     paws = 0,
                     yarnEarned = 0,
                     moves = game.moves,
                     durationMs = finalElapsedMs,
                     skin = profile.equippedSkin,
                     reduceMotion = settings.reduceMotion,
-                    onPrimary = onRestart,
+                    canRevive = !game.revived && game.mode != GameMode.ZEN,
+                    reviveLoading = uiState.reviveAdLoading,
+                    onRevive = onRequestSecondChance,
+                    onPeekBoard = { peekingBoard = true },
+                    onPrimary = if (canRetryLoss) onRestart else onExitHome,
                     onSecondary = onExitHome,
                     onHome = onExitHome
                 )
             }
         }
     }
+}
+
+private fun coordinateLabel(index: Int, size: Int): String {
+    val colChar = ('A' + GridMath.col(index, size))
+    val rowNum = GridMath.row(index, size) + 1
+    return "$colChar$rowNum"
 }
 
 @Composable
@@ -978,10 +1146,11 @@ private fun ModeChip(
             verticalAlignment = Alignment.CenterVertically
         ) {
             icon()
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(5.dp))
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelLarge
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1
             )
         }
     }
@@ -1055,12 +1224,12 @@ private fun BoardCell(
         isHinted && hintAction == HintAction.REVEAL_SAFE -> MaterialTheme.colorScheme.secondary
         isHinted && hintAction == HintAction.REMOVE_WRONG_FLAG -> MaterialTheme.colorScheme.tertiary
         isHinted -> boardColors.hintHighlight
-        isHintSource -> MaterialTheme.colorScheme.secondary
+        isHintSource -> boardColors.hintHighlight
         isOpeningSpot -> MaterialTheme.colorScheme.secondary
         autoShowCatOnWin -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.55f)
         cell.revealed -> boardColors.tileBorder.copy(alpha = 0.42f)
         cell.flagged -> MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-        else -> if (boardColors.isDark) Color(0xFF53453B) else Color(0xFFF6ECDD)
+        else -> boardColors.tileCoveredBorder
     }
 
     val corner = if (size >= 8) 9.dp else 13.dp
@@ -1228,12 +1397,18 @@ private fun BoardCell(
 @Composable
 private fun ResultDialog(
     isWin: Boolean,
+    isDailyMode: Boolean,
+    canRetry: Boolean,
     paws: Int,
     yarnEarned: Int,
     moves: Int,
     durationMs: Long,
     skin: CatSkin,
     reduceMotion: Boolean,
+    canRevive: Boolean,
+    reviveLoading: Boolean,
+    onRevive: () -> Unit,
+    onPeekBoard: () -> Unit,
     onPrimary: () -> Unit,
     onSecondary: () -> Unit,
     onHome: () -> Unit
@@ -1248,9 +1423,10 @@ private fun ResultDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(24.dp),
+                    .verticalScroll(rememberScrollState())
+                    .padding(22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 // Radiant sunburst behind victorious cat mascot
                 Box(
@@ -1337,14 +1513,57 @@ private fun ResultDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
+                if (!isWin && canRevive) {
+                    Button(
+                        onClick = onRevive,
+                        enabled = !reviveLoading,
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                        ),
+                        contentPadding = PaddingValues(vertical = 10.dp, horizontal = 12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("result_revive_button")
+                    ) {
+                        if (reviveLoading) {
+                            CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+                        } else {
+                            Icon(Icons.Rounded.PlayCircle, contentDescription = null, modifier = Modifier.size(20.dp))
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Column(horizontalAlignment = Alignment.Start) {
+                            Text(
+                                text = stringResource(R.string.game_revive),
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                            Text(
+                                text = stringResource(R.string.game_revive_subtitle),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f)
+                            )
+                        }
+                    }
+                }
+
+                val primaryLabel = when {
+                    isWin && isDailyMode -> stringResource(R.string.game_quit_home)
+                    isWin -> stringResource(R.string.game_next_level)
+                    canRetry -> stringResource(R.string.game_retry)
+                    else -> stringResource(R.string.game_quit_home)
+                }
+
                 Button(
                     onClick = onPrimary,
                     shape = RoundedCornerShape(16.dp),
                     contentPadding = PaddingValues(vertical = 13.dp),
-                    modifier = Modifier.fillMaxWidth().testTag("result_primary_button")
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("result_primary_button")
                 ) {
                     Text(
-                        text = if (isWin) stringResource(R.string.game_next_level) else stringResource(R.string.game_retry),
+                        text = primaryLabel,
                         style = MaterialTheme.typography.labelLarge
                     )
                 }
@@ -1363,11 +1582,24 @@ private fun ResultDialog(
                         }
                     }
                     OutlinedButton(
-                        onClick = onHome,
+                        onClick = onPeekBoard,
                         shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.weight(1f).testTag("result_home_button")
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("result_peek_button")
                     ) {
-                        Text(stringResource(R.string.nav_home))
+                        Text(stringResource(R.string.game_peek_board))
+                    }
+                    if (!(isWin && isDailyMode) && (isWin || canRetry)) {
+                        OutlinedButton(
+                            onClick = onHome,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("result_home_button")
+                        ) {
+                            Text(stringResource(R.string.nav_home))
+                        }
                     }
                 }
             }

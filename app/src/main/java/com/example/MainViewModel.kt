@@ -1,16 +1,19 @@
 package com.example
 
 import android.app.Activity
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.core.common.CampaignCatalog
+import com.example.core.common.LocaleHelper
 import com.example.core.model.AvatarFrame
 import com.example.core.model.CatSkin
 import com.example.core.model.CatSticker
 import com.example.core.model.DailyState
 import com.example.core.model.PlayerProfile
 import com.example.core.model.SettingsState
+import com.example.data.ads.AdEntitlementState
 import com.example.data.ads.AdPlacement
 import com.example.data.ads.AdResult
 import com.example.data.analytics.AnalyticsEvent
@@ -58,14 +61,21 @@ class MainViewModel(
             )
         )
 
+    val adEntitlementState: StateFlow<AdEntitlementState> = container.adEntitlementManager.state
+
     val avgWinDurationMs: StateFlow<Long> = container.statsRepository.averageWinDurationMs
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0L)
 
     val recentStats: StateFlow<List<LevelStatEntity>> = container.statsRepository.recentStats
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    private val _hasSavedGame = MutableStateFlow(false)
-    val hasSavedGame: StateFlow<Boolean> = _hasSavedGame.asStateFlow()
+    val hasSavedGame: StateFlow<Boolean> = container.preferences.hasSavedGameFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val settingsLoaded: StateFlow<Boolean> = container.settingsLoaded
+
+    private val _dailyAdLoading = MutableStateFlow(false)
+    val dailyAdLoading: StateFlow<Boolean> = _dailyAdLoading.asStateFlow()
 
     val privacyOptionsRequired: StateFlow<Boolean> = container.consentManager.privacyOptionsRequired
 
@@ -76,8 +86,8 @@ class MainViewModel(
         viewModelScope.launch {
             container.preferences.ensureInstallId()
             val firstOpen = container.preferences.consumeFirstOpenFlag()
-            refreshSavedGameFlag()
             val s = container.preferences.settingsFlow.first()
+            container.reminderScheduler.sync(s.notificationsEnabled)
             container.analytics.track(
                 AnalyticsEvent.AppOpen(
                     firstOpen = firstOpen,
@@ -94,16 +104,19 @@ class MainViewModel(
     suspend fun awaitAdsInitialized(): Boolean = container.adController.awaitInitialized()
 
     fun gatherInitialConsent(activity: Activity) {
-        // Initialize with default non-personalized consent immediately so banner/rewarded/interstitial load promptly
+        // Initialize with saved non-personalized/personalized preference immediately so banner/rewarded/interstitial load promptly
         viewModelScope.launch {
-            container.adController.updatePrivacyConsent(false)
+            val savedSettings = container.preferences.settingsFlow.first()
+            container.adController.updatePrivacyConsent(
+                container.consentManager.isPersonalizedAdsAllowed(savedSettings.consentAds)
+            )
             if (container.adController.awaitInitialized()) {
                 container.adController.preload(AdPlacement.HINT_REWARDED)
                 container.adController.preload(AdPlacement.LEVEL_COMPLETE_INTERSTITIAL)
             }
         }
-        container.consentManager.gatherConsent(activity) { allowed, _ ->
-            val personalized = allowed && settings.value.consentAds
+        container.consentManager.gatherConsent(activity) { _, _ ->
+            val personalized = container.consentManager.isPersonalizedAdsAllowed(settings.value.consentAds)
             container.adController.updatePrivacyConsent(personalized)
             viewModelScope.launch {
                 container.adController.preload(AdPlacement.HINT_REWARDED)
@@ -113,13 +126,17 @@ class MainViewModel(
     }
 
     fun showPrivacyOptions(activity: Activity) {
+        if (!container.consentManager.isUmpConfigured) {
+            _toastMessage.tryEmit(ToastMessage.Res(R.string.toast_privacy_unavailable))
+            return
+        }
         container.consentManager.showPrivacyOptionsForm(activity) { allowed, errorMessage ->
             if (errorMessage != null && !privacyOptionsRequired.value) {
                 _toastMessage.tryEmit(ToastMessage.Res(R.string.toast_privacy_unavailable))
             } else {
                 _toastMessage.tryEmit(ToastMessage.Res(R.string.toast_privacy_updated))
             }
-            val effectiveConsent = allowed && settings.value.consentAds
+            val effectiveConsent = container.consentManager.isPersonalizedAdsAllowed(settings.value.consentAds)
             container.adController.updatePrivacyConsent(effectiveConsent)
             if (!allowed) {
                 viewModelScope.launch {
@@ -129,20 +146,36 @@ class MainViewModel(
         }
     }
 
-    fun refreshSavedGameFlag() {
-        viewModelScope.launch {
-            _hasSavedGame.value = container.preferences.loadGameSnapshot() != null
-        }
-    }
-
     fun updateSettings(transform: (SettingsState) -> SettingsState) {
         viewModelScope.launch {
             container.preferences.updateSettings(transform)
             val updated = container.preferences.settingsFlow.first()
             container.adController.updatePrivacyConsent(
-                updated.consentAds && container.consentManager.canRequestAds.value
+                container.consentManager.isPersonalizedAdsAllowed(updated.consentAds)
             )
+            container.reminderScheduler.sync(updated.notificationsEnabled)
+            container.feedback.syncMusicPlayback()
             container.analytics.track(AnalyticsEvent.SettingChanged("preferences", "updated"))
+        }
+    }
+
+    fun setNotificationsEnabled(enabled: Boolean) {
+        updateSettings { it.copy(notificationsEnabled = enabled) }
+        if (enabled) {
+            _toastMessage.tryEmit(ToastMessage.Res(R.string.toast_notifications_enabled))
+        }
+    }
+
+    fun setPreferredLanguage(activity: Activity?, tag: String) {
+        val normalized = LocaleHelper.normalizeTag(tag)
+        viewModelScope.launch {
+            container.preferences.updateSettings { it.copy(preferredLanguage = normalized) }
+            if (activity != null) {
+                val changed = LocaleHelper.applyLanguage(activity, normalized)
+                if (changed && android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
+                    activity.recreate()
+                }
+            }
         }
     }
 
@@ -151,6 +184,72 @@ class MainViewModel(
             container.preferences.resetInstallId()
             _toastMessage.tryEmit(ToastMessage.Res(R.string.toast_install_id_reset))
         }
+    }
+
+    fun claimDoubleDailyYarn(activity: Activity, bonusAmount: Int = 20) {
+        if (_dailyAdLoading.value) return
+        viewModelScope.launch {
+            _dailyAdLoading.value = true
+            container.analytics.track(AnalyticsEvent.RewardedAdStarted(AdPlacement.DAILY_BONUS_REWARDED.name))
+            val result = try {
+                container.adController.show(AdPlacement.DAILY_BONUS_REWARDED, activity)
+            } finally {
+                _dailyAdLoading.value = false
+            }
+            val rewarded = result == AdResult.Rewarded
+            container.analytics.track(
+                AnalyticsEvent.RewardedAdCompleted(AdPlacement.DAILY_BONUS_REWARDED.name, rewarded)
+            )
+            if (rewarded) {
+                val claimed = container.preferences.claimDailyBonusYarn(bonusAmount)
+                if (claimed) {
+                    container.feedback.onWin()
+                    val currentDaily = container.preferences.dailyFlow.first()
+                    container.analytics.track(AnalyticsEvent.DailyClaim(currentDaily.currentStreak, bonusAmount, doubled = true))
+                    _toastMessage.tryEmit(ToastMessage.Res(R.string.daily_bonus_toast, intArg = bonusAmount))
+                }
+            } else {
+                _toastMessage.tryEmit(ToastMessage.Res(R.string.daily_ad_unavailable_toast))
+            }
+        }
+    }
+
+    fun repairDailyStreakWithAd(activity: Activity) {
+        if (_dailyAdLoading.value) return
+        viewModelScope.launch {
+            _dailyAdLoading.value = true
+            container.analytics.track(AnalyticsEvent.RewardedAdStarted(AdPlacement.DAILY_BONUS_REWARDED.name))
+            val result = try {
+                container.adController.show(AdPlacement.DAILY_BONUS_REWARDED, activity)
+            } finally {
+                _dailyAdLoading.value = false
+            }
+            val rewarded = result == AdResult.Rewarded
+            container.analytics.track(
+                AnalyticsEvent.RewardedAdCompleted(AdPlacement.DAILY_BONUS_REWARDED.name, rewarded)
+            )
+            if (rewarded) {
+                val repaired = container.preferences.repairDailyStreak()
+                if (repaired) {
+                    container.feedback.onRevive()
+                    _toastMessage.tryEmit(ToastMessage.Res(R.string.daily_streak_repaired_toast))
+                }
+            } else {
+                _toastMessage.tryEmit(ToastMessage.Res(R.string.daily_ad_unavailable_toast))
+            }
+        }
+    }
+
+    fun buildDailyShareText(context: Context, dailyState: DailyState): String {
+        val puzzleNumber = CampaignCatalog.dailyPuzzleNumber(dailyState.utcDateKey)
+        val statusIcon = if (dailyState.completedToday) "✅" else "🐾"
+        return context.getString(
+            R.string.daily_share_text,
+            puzzleNumber,
+            statusIcon,
+            dailyState.currentStreak,
+            dailyState.utcDateKey
+        )
     }
 
     fun buyOrEquipSkin(skin: CatSkin) {
@@ -209,6 +308,7 @@ class MainViewModel(
     fun buyHintPack() {
         viewModelScope.launch {
             val ok = container.preferences.buyHintPack(costYarn = 35, hintsGranted = 3)
+            if (ok) container.feedback.onHint()
             _toastMessage.tryEmit(
                 ToastMessage.Res(if (ok) R.string.toast_hints_added else R.string.toast_not_enough_yarn)
             )

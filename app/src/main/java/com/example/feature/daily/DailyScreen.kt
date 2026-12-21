@@ -19,15 +19,20 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Whatshot
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,6 +54,10 @@ fun DailyScreen(
     daily: DailyState,
     profile: PlayerProfile,
     onPlayDaily: () -> Unit,
+    onClaimDoubleYarn: () -> Unit = {},
+    onRepairStreak: () -> Unit = {},
+    onShareResult: () -> Unit = {},
+    adLoading: Boolean = false,
     modifier: Modifier = Modifier,
     reduceMotion: Boolean = false
 ) {
@@ -57,6 +66,9 @@ fun DailyScreen(
             val key = CampaignCatalog.previousUtcDateKey(daysAgo = daysAgo)
             key to key.takeLast(2)
         }
+    }
+    val puzzleNumber = remember(daily.utcDateKey) {
+        CampaignCatalog.dailyPuzzleNumber(daily.utcDateKey)
     }
     val attemptsLeft = (daily.maxAttempts - daily.attemptsUsed).coerceAtLeast(0)
 
@@ -113,7 +125,7 @@ fun DailyScreen(
                                     modifier = Modifier.size(30.dp)
                                 )
                                 Text(
-                                    text = "${daily.currentStreak} days",
+                                    text = stringResource(R.string.daily_streak_days, daily.currentStreak),
                                     style = MaterialTheme.typography.displaySmall,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
@@ -166,7 +178,7 @@ fun DailyScreen(
                                     if (done) {
                                         Icon(
                                             imageVector = Icons.Rounded.CheckCircle,
-                                            contentDescription = "Completed",
+                                            contentDescription = stringResource(R.string.daily_completed_cd),
                                             tint = MaterialTheme.colorScheme.secondary,
                                             modifier = Modifier.size(14.dp)
                                         )
@@ -175,6 +187,25 @@ fun DailyScreen(
                                     }
                                 }
                             }
+                        }
+                    }
+
+                    if (!daily.streakRepairUsedThisWeek && daily.currentStreak == 0 && !daily.completedToday) {
+                        Spacer(Modifier.height(14.dp))
+                        OutlinedButton(
+                            onClick = onRepairStreak,
+                            enabled = !adLoading,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("daily_repair_button")
+                        ) {
+                            Icon(Icons.Rounded.AutoFixHigh, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.daily_repair_streak),
+                                style = MaterialTheme.typography.labelLarge
+                            )
                         }
                     }
                 }
@@ -210,7 +241,7 @@ fun DailyScreen(
                         }
                         Column {
                             Text(
-                                text = "UTC ${daily.utcDateKey}",
+                                text = stringResource(R.string.daily_puzzle_number, puzzleNumber, daily.utcDateKey),
                                 style = MaterialTheme.typography.titleLarge,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -250,6 +281,53 @@ fun DailyScreen(
                             color = MaterialTheme.colorScheme.secondary,
                             modifier = Modifier.align(Alignment.CenterHorizontally)
                         )
+
+                        if (!daily.bonusClaimedToday) {
+                            OutlinedButton(
+                                onClick = onClaimDoubleYarn,
+                                enabled = !adLoading,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("daily_double_button")
+                            ) {
+                                if (adLoading) {
+                                    CircularProgressIndicator(
+                                        strokeWidth = 2.dp,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                } else {
+                                    Icon(Icons.Rounded.PlayCircle, contentDescription = null, modifier = Modifier.size(18.dp))
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(R.string.daily_double_reward, 20),
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                            }
+                        } else {
+                            Text(
+                                text = stringResource(R.string.daily_reward_claimed),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.align(Alignment.CenterHorizontally)
+                            )
+                        }
+
+                        OutlinedButton(
+                            onClick = onShareResult,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("daily_share_button")
+                        ) {
+                            Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.daily_share),
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
                     }
                 }
             }

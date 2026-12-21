@@ -54,6 +54,18 @@ object CampaignCatalog {
         return utcDateKey(epochMillis - daysAgo * dayMs)
     }
 
+    fun dailyPuzzleNumber(utcDateKey: String): Int {
+        return runCatching {
+            val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+                timeZone = TimeZone.getTimeZone("UTC")
+                isLenient = false
+            }
+            val targetMs = sdf.parse(utcDateKey)?.time ?: return@runCatching 1
+            val epochMs = sdf.parse("2026-01-01")?.time ?: return@runCatching 1
+            (((targetMs - epochMs) / 86_400_000L) + 1L).toInt().coerceAtLeast(1)
+        }.getOrDefault(1)
+    }
+
     fun formatDuration(ms: Long): String {
         val totalSeconds = (ms / 1000L).coerceAtLeast(0L)
         val minutes = totalSeconds / 60L

@@ -3,30 +3,44 @@
 A cozy cat-themed logic grid puzzle built in native Kotlin and Jetpack Compose.
 
 ## Features
-- **Pure Kotlin Puzzle Engine (`core/game`)**: Deterministic seeded level generation across Tiers 1–5 (5×5 up to 9×9), strict zero-guess deduction solver (`NAKED_ZERO`, `ALL_HIDDEN_ARE_CATS`, `ALL_HIDDEN_ARE_SAFE`, `SUBSET`, `OVERLAP`, `CONTRADICTION`), exact MRV backtracking uniqueness counter, safe opening cell selection with flood-fill cap, and structured hints sharing a single source of truth with the solver.
+- **Pure Kotlin Puzzle Engine (`core/game`)**:
+  - Deterministic seeded generation across Tiers 1–5 (5×5 up to 9×9).
+  - Strict zero-guess deduction solver (`NAKED_ZERO`, `ALL_HIDDEN_ARE_CATS`, `ALL_HIDDEN_ARE_SAFE`, `SUBSET`, `OVERLAP`, `CONTRADICTION`) and MRV backtracking uniqueness verifier.
+  - Safe opening cell selection with bounded flood-fill size.
+  - **2-Stage Progressive Hint Engine**: Stage 1 highlights the deducing clue region (`REGION_CONSTRAINT`); Stage 2 reveals the exact move (`EXACT_MOVE`).
+  - **Multi-Step Undo**: Up to 25 reversible moves per board (reveals, flags, atomic chords, and accidental cat reveals in Zen mode; Campaign/Daily preserve 3-heart rules).
 - **3 Playable Modes**:
   - **Campaign**: 300 deterministic levels across 10 chapters with boss boards every 30 levels and 1–3 paw ratings.
-  - **Daily Puzzle**: Same UTC-seeded board for everyone with a 7-day calendar streak strip, 3 daily attempts, bonus yarn, and weekly streak repair.
-  - **Endless Zen**: Relaxing tier-selectable boards with no mistake limit and **never any ads**.
-- **Tactile Gameplay UX**: Tap to reveal, flood-fill on zeros, long-press (or Flag Cat mode toggle) to mark cats, double-tap revealed numbers to chord, gentle haptics, synthesized cat purr & meow sound effects, confetti celebration, 5-step FTUE strip, and full TalkBack cell announcements.
-- **Profile & Cat Boutique**: Customize display name, titles, avatar frames, and die-cut vinyl cat avatar stickers — all earned strictly with **in-game yarn** (zero real-money purchases / zero IAP).
-- **Local Persistence**: DataStore Preferences (schema v2 snapshot without `hasCat`) stores settings, player profile, daily progress, and in-progress board masks for seamless resume. Room database (schema exported, indexed on `completedAtMs`, 365-day pruning) tracks completed level statistics and history.
-- **Ads-Only Monetization & Privacy**: Google AdMob interstitial and rewarded ads behind `AdController` with official test IDs in debug, max content rating `G`, UMP GDPR/CCPA consent defaulting to **off**, non-personalized ads unless opted in, and strict frequency caps (first ad after level 8, every 3rd win, ≥90s gap, ≤6/session).
-- **Accessibility & Localization**: Cozy Light/Dark themes, color-blind-friendly high-contrast clue palette, Reduce Motion toggle, and localized resources (`en`, `es`, `pt`, `id`, `tr`).
+  - **Daily Puzzle**: Same UTC-seeded board for everyone (`Puzzle #N`) with a 7-day calendar streak strip, 3 daily attempts, shareable emoji summary, optional bonus yarn, and weekly streak repair.
+  - **Endless Zen**: Relaxing tier-selectable boards with unlimited hearts and **never any ads**.
+- **Tactile Gameplay, Audio & Feedback**:
+  - Tap to reveal, flood-fill on zeros, long-press (or Flag Cat toggle) to mark cats, double-tap revealed clues to chord, and accessible non-color-only mistake coordinate callouts.
+  - Pure Kotlin acoustic synthesizer (`CatSynth`) providing cozy SFX (purrs, chirps, meows, undo murmurs) and a seamless integer-cycle ambient music loop (`AudioTrack` `MODE_STATIC`) with independent Sound / Music / Haptics toggles.
+  - Optional local 10:00 AM daily reminder notifications (`DailyReminderScheduler`, Android 13+ runtime `POST_NOTIFICATIONS` permission).
+- **Profile & Cat Boutique**:
+  - Customize display name, titles, avatar frames, cat skins, and hint refills — all earned strictly with **in-game yarn**.
+- **Hardened Local Persistence**:
+  - DataStore Preferences (schema v3 snapshot with bounded delta undo history, clamped counters, and zero leaked `hasCat` flags) + Room database (exported schema, `completedAtMs` index, 365-day pruning, `MIGRATION_1_2`).
+- **Monetization, Consent & Entitlements**:
+  - Unity Ads (`4.22.0`) banner, interstitial, and rewarded placements behind `AdController` + `FrequencyCapper`, with `UNITY_TEST_MODE = true` strictly in debug builds and `false` in release builds.
+  - UMP consent flow (`ConsentManager`), GDPR/CCPA privacy toggles defaulting to `false`, Privacy Policy link (`https://whiskergridprivacy.netlify.app/`), and `AdEntitlementManager` prepared for future Play Billing integration.
+- **Responsive Design, Accessibility & Localization**:
+  - Cozy Light/Dark themes, Okabe-Ito color-blind-friendly clue palette, Reduce Motion toggle, adaptive `NavigationRail` on wide tablets (`>= 700.dp`), scrollable dialogs for small screens/200% font scale, and in-app language switching (`System`, `en`, `es`, `pt`, `id`, `tr`).
 
 ## Architecture
-- `core/model` — Pure domain models and state/action/event types.
-- `core/common` — Campaign catalog, UTC date keys, and formatting helpers.
-- `core/game` — Zero-Android-dependency `GridMath`, `LogicSolver`, `SeedPack`, `LevelGenerator`, `HintEngine`, and `GameEngine`.
-- `core/designsystem` — Original Compose `Canvas` geometric cat skins, vinyl avatar stickers, paw/yarn emblems, confetti, and warm background motifs.
-- `data/*` — DataStore preferences, Room stats DB, level cache/prewarmer, achievements, AdMob/UMP consent + `FrequencyCapper`, consent-aware local analytics, and synthesized feedback manager.
-- `feature/*` — Home, Chapters, Daily, Shop, Profile, Settings, and Gameplay screens.
+- `core/model` — Immutable domain models, actions, events, and settings/profile states.
+- `core/common` — Campaign catalog, UTC date & daily puzzle numbering, and `LocaleHelper`.
+- `core/game` — Pure Kotlin `GridMath`, `LogicSolver`, `SeedPack`, `LevelGenerator`, `HintEngine`, and `GameEngine`.
+- `core/designsystem` — Vector cat badges, avatar frames, paw/yarn emblems, confetti, and warm background motifs.
+- `data/*` — DataStore v3 preferences, Room stats DB (`MIGRATION_1_2`), level cache/prewarmer, achievements, Unity Ads + UMP consent + `FrequencyCapper` + `AdEntitlementManager`, consent-gated local analytics, acoustic synth audio/music, and local daily reminder scheduling.
+- `feature/*` — Home, Chapters, Daily, Shop, Profile, Settings, and Gameplay UI screens + ViewModels.
 
 ## Build & Test
-- Compile debug APK: `./gradlew :app:assembleDebug`
-- Run unit & Robolectric tests: `./gradlew :app:testDebugUnitTest`
-- Run Android Lint: `./gradlew :app:lintDebug`
+- Run all unit, Robolectric & Compose UI tests: `./gradlew :app:testDebugUnitTest --console=plain --no-configuration-cache`
+- Compile debug APK: `./gradlew :app:assembleDebug --console=plain --no-configuration-cache`
+- Run Android Lint: `./gradlew :app:lintDebug --console=plain --no-configuration-cache`
+- Build signed Release AAB/APK (requires keystore env vars): `./gradlew :app:bundleRelease :app:assembleRelease --console=plain --no-configuration-cache`
 
-## Release Configuration
-Pass real AdMob IDs via Gradle properties or environment variables for release builds:
-`ADMOB_APP_ID`, `ADMOB_INTERSTITIAL_ID`, `ADMOB_REWARDED_ID`. See `docs/release-checklist.md`.
+## Known Scope / Production Notes
+- Google Play Billing (`Remove Ads` SKU) is not configured in this ads-only release; `LocalAdEntitlementManager` exposes `billingAvailable = false` with an honest Settings disclosure and clean interface boundary for future Play Billing integration.
+- Live ad fill and physical hardware profiling (audio output, 60fps Compose frames, TalkBack, real airplane-mode toggle) must be verified on a physical Android device or Play Internal Testing track.

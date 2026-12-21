@@ -26,6 +26,17 @@ class ConsentManager(private val context: Context) {
     private val _privacyOptionsRequired = MutableStateFlow(false)
     val privacyOptionsRequired: StateFlow<Boolean> = _privacyOptionsRequired.asStateFlow()
 
+    val isUmpConfigured: Boolean
+        get() = hasAdMobAppId()
+
+    fun isPersonalizedAdsAllowed(consentAdsToggle: Boolean): Boolean {
+        return if (isUmpConfigured) {
+            consentAdsToggle && _canRequestAds.value
+        } else {
+            consentAdsToggle
+        }
+    }
+
     private fun hasAdMobAppId(): Boolean {
         return runCatching {
             val appInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -101,15 +112,15 @@ class ConsentManager(private val context: Context) {
     ) {
         val info = consentInformation
         if (info == null || !hasAdMobAppId()) {
-            onDismissed(_canRequestAds.value, "Privacy options unavailable")
+            onDismissed(false, "Privacy options unavailable")
             return
         }
         runCatching {
             UserMessagingPlatform.showPrivacyOptionsForm(activity) { formError ->
-                val allowed = info?.canRequestAds() ?: false
+                val allowed = info.canRequestAds()
                 _canRequestAds.value = allowed
                 _privacyOptionsRequired.value =
-                    info?.privacyOptionsRequirementStatus ==
+                    info.privacyOptionsRequirementStatus ==
                         ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
                 onDismissed(allowed, formError?.message)
             }

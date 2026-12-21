@@ -23,6 +23,27 @@
     <string name="home_streak_format">Sequência de %1$d dias</string>
     <string name="home_paws_format">%1$d patas</string>
     <string name="home_yarn_format">%1$d novelos</string>
+    <string name="home_resume_title">Tabuleiro pendente</string>
+    <string name="home_resume_subtitle">Continue de onde parou</string>
+    <string name="home_resume_cd">Retomar jogo salvo</string>
+    <string name="home_avatar_cd">Personalizar avatar</string>
+    <string name="home_chapter_chip">Cap. %1$d · %2$s</string>
+    <string name="home_level_heading">Nível %1$d</string>
+    <string name="home_grid_tier_subtitle">Grade %1$dx%1$d · Nível %2$d</string>
+    <string name="home_chapter_progress">Progresso do capítulo</string>
+    <string name="home_chapter_fraction">%1$d / %2$d</string>
+    <string name="home_zen_tier_cd">Nível Zen %1$d, toque para alternar</string>
+    <string name="home_zen_tier_badge">N%1$d</string>
+
+    <!-- Chapters -->
+    <string name="chapters_subtitle_format">%1$d de %2$d concluídos · %3$d patas</string>
+    <string name="chapters_jump_next">Nív. %1$d</string>
+    <string name="chapters_badge">CAP %1$d</string>
+    <string name="chapters_size_tier">%1$dx%1$d · Nível %2$d</string>
+    <string name="chapters_expand_cd">Expandir capítulo</string>
+    <string name="chapters_collapse_cd">Recolher capítulo</string>
+    <string name="chapters_locked_cd">Nível %1$d bloqueado</string>
+    <string name="chapters_boss_cd">Nível chefe</string>
 
     <!-- Gameplay -->
     <string name="game_level_title">Nível %1$d</string>
@@ -37,12 +58,19 @@
     <string name="game_safe_progress">%1$d/%2$d seguras</string>
     <string name="game_mode_reveal">Revelar</string>
     <string name="game_mode_flag">Marcar Gato</string>
+    <string name="game_undo">Desfazer</string>
+    <string name="game_undo_cd">Desfazer última jogada</string>
     <string name="game_hint">Dica</string>
     <string name="game_hint_free">Grátis</string>
+    <string name="game_hint_free_count">Grátis (%1$d)</string>
     <string name="game_hint_ad_badge">ANÚN.</string>
+    <string name="game_hint_stage_region">Destaque de Dica</string>
+    <string name="game_hint_reveal_exact">Mostrar Casa Exata</string>
     <string name="game_hint_limit_reached">Limite de dicas atingido para este tabuleiro</string>
     <string name="game_hint_unavailable">Sem dica bônus disponível agora</string>
     <string name="game_hint_none_left">Nenhuma dica restante neste tabuleiro</string>
+    <string name="game_mistake_callout">Gato assustado em %1$s · %2$d tentativas restantes</string>
+    <string name="game_mistake_callout_zen">Gato encontrado em %1$s</string>
     <string name="game_setting_up">Preparando peças aconchegantes…</string>
     <string name="game_sweep_callout">Varredura! +%1$d peças seguras</string>
     <string name="game_ok">OK</string>
@@ -54,6 +82,9 @@
     <string name="game_retry">Tentar novamente</string>
     <string name="game_revive">Segunda Chance</string>
     <string name="game_revive_subtitle">Remove o erro e continua (1/nível)</string>
+    <string name="game_revive_unavailable">Vídeo de Segunda Chance indisponível</string>
+    <string name="game_peek_board">Espiar Tabuleiro</string>
+    <string name="game_back_to_results">Voltar aos Resultados</string>
     <string name="game_won_title">Vitória Perfeita!</string>
     <string name="game_lost_title">Gatinhos Assustados!</string>
     <string name="game_won_subtitle">Todas as peças seguras reveladas</string>
@@ -100,6 +131,9 @@
 
     <!-- Daily -->
     <string name="daily_subtitle">O mesmo tabuleiro determinístico para todos a cada dia UTC</string>
+    <string name="daily_puzzle_number">Desafio #%1$d · UTC %2$s</string>
+    <string name="daily_streak_days">%1$d dias</string>
+    <string name="daily_completed_cd">Concluído</string>
     <string name="daily_play">Jogar tabuleiro de hoje</string>
     <string name="daily_replay">Rejogar tabuleiro de hoje</string>
     <string name="daily_attempts_left">%1$d de %2$d tentativas restantes</string>
@@ -112,6 +146,9 @@
     <string name="daily_bonus_toast">+%1$d novelos bônus resgatados!</string>
     <string name="daily_streak_repaired_toast">Sequência diária reparada!</string>
     <string name="daily_ad_unavailable_toast">Vídeo de recompensa indisponível no momento</string>
+    <string name="daily_share">Compartilhar Resultado</string>
+    <string name="daily_share_chooser">Compartilhar Desafio Diário</string>
+    <string name="daily_share_text">Whisker Grid · Tabuleiro #%1$d %2$s\n🔥 Sequência de %3$d dias (%4$s)</string>
 
     <!-- Shop -->
     <string name="shop_title">Boutique Felina</string>
@@ -120,9 +157,27 @@
     <string name="shop_equipped">Equipado</string>
     <string name="shop_equip">Equipar</string>
     <string name="shop_hints_header">Recargas de Dicas</string>
+    <string name="shop_hint_pack_subtitle">Abasteça com novelos para tabuleiros difíceis</string>
     <string name="shop_buy_hint_pack">3 Dicas</string>
     <string name="shop_free_hints_balance">Você tem %1$d dicas grátis</string>
     <string name="shop_achievements_header">Conquistas</string>
+
+    <!-- Profile -->
+    <string name="profile_edit_name_cd">Editar nome</string>
+    <string name="profile_stat_cleared">Concluídos</string>
+    <string name="profile_stat_paws">Patas</string>
+    <string name="profile_stat_cats">Gatos</string>
+    <string name="profile_stat_stickers">Adesivos</string>
+    <string name="profile_cozy_title">Título</string>
+    <string name="profile_sticker_frame">Moldura</string>
+    <string name="profile_equipped_frame_cd">Moldura equipada</string>
+    <string name="profile_frame_active">Ativa</string>
+    <string name="profile_frame_owned">Sua</string>
+    <string name="profile_cat_stickers">Adesivos de Gatinhos</string>
+    <string name="profile_rename_title">Renomear Perfil</string>
+    <string name="profile_display_name_label">Nome</string>
+    <string name="profile_save">Salvar</string>
+    <string name="profile_cancel">Cancelar</string>
 
     <!-- Settings & Privacy -->
     <string name="settings_title">Ajustes</string>
@@ -130,11 +185,19 @@
     <string name="settings_sound">Efeitos Sonoros</string>
     <string name="settings_sound_desc">Ronronados, miados suaves e sons aconchegantes</string>
     <string name="settings_music">Áudio Ambiente</string>
-    <string name="settings_music_desc">Preferência de tom tranquilo</string>
+    <string name="settings_music_desc">Música ambiente suave ao jogar</string>
     <string name="settings_haptics">Vibração</string>
     <string name="settings_haptics_desc">Toques suaves ao revelar, marcar e vencer</string>
-    <string name="settings_accessibility">Acessibilidade</string>
+    <string name="settings_notifications">Lembrete Diário</string>
+    <string name="settings_notifications_desc">Lembrete suave quando um novo tabuleiro estiver pronto</string>
+    <string name="settings_accessibility">Acessibilidade e Tela</string>
     <string name="settings_dark_mode">Tema</string>
+    <string name="settings_theme_system">Sistema</string>
+    <string name="settings_theme_light">Claro</string>
+    <string name="settings_theme_dark">Escuro</string>
+    <string name="settings_language">Idioma</string>
+    <string name="settings_language_desc">Escolha o idioma ou siga o padrão do sistema</string>
+    <string name="settings_language_system">Sistema</string>
     <string name="settings_color_blind">Paleta para Daltonismo</string>
     <string name="settings_color_blind_desc">Formas de alto contraste e cores distintas</string>
     <string name="settings_reduce_motion">Reduzir Movimento</string>
@@ -160,7 +223,14 @@
     <string name="settings_recent_boards">Tabuleiros recentes</string>
     <string name="settings_recent_paws_format">%1$d patas · %2$s</string>
     <string name="settings_recent_retry">Repetir</string>
+    <string name="settings_remove_ads_note">Com anúncios · Compras não habilitadas nesta versão</string>
     <string name="settings_version">Whisker Grid v1.0 · Com anúncios · Sem compras</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_daily_name">Lembretes do Desafio Diário</string>
+    <string name="notification_channel_daily_desc">Lembra uma vez ao dia quando há um novo tabuleiro diário</string>
+    <string name="notification_daily_title">O Whisker Grid de hoje está pronto!</string>
+    <string name="notification_daily_body">Um novo quebra-cabeça de gatinhos espera — mantenha sua sequência!</string>
 
     <!-- Toasts -->
     <string name="toast_install_id_reset">ID local redefinido</string>
@@ -172,4 +242,6 @@
     <string name="toast_not_enough_yarn">Novelos insuficientes</string>
     <string name="toast_privacy_updated">Preferências de privacidade atualizadas</string>
     <string name="toast_privacy_unavailable">Opções de privacidade não exigidas na sua região</string>
+    <string name="toast_notifications_enabled">Lembrete diário agendado!</string>
+    <string name="toast_notifications_denied">Permissão de notificação negada</string>
 </resources>

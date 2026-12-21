@@ -1,5 +1,6 @@
 package com.example.core.game
 
+import com.example.core.model.CellDiff
 import com.example.core.model.CellState
 import com.example.core.model.GameAction
 import com.example.core.model.GameEvent
@@ -7,13 +8,16 @@ import com.example.core.model.GameMode
 import com.example.core.model.GameState
 import com.example.core.model.GameStatus
 import com.example.core.model.GameStepResult
+import com.example.core.model.HintStage
 import com.example.core.model.LevelDefinition
+import com.example.core.model.UndoEntry
 
 /**
  * Pure deterministic game state machine. No coroutines, no Android types.
  */
 object GameEngine {
     const val DEFAULT_MAX_MISTAKES = 3
+    const val MAX_UNDO_STEPS = 25
 
     fun createState(level: LevelDefinition, mode: GameMode): GameState {
         val clues = GridMath.computeClues(level.size, level.cats)
@@ -50,6 +54,17 @@ object GameEngine {
                 state = state.copy(activeHint = null),
                 events = emptyList()
             )
+            GameAction.AdvanceHintStage -> {
+                val hint = state.activeHint ?: return GameStepResult(state, emptyList())
+                if (hint.stage == HintStage.EXACT_MOVE) {
+                    GameStepResult(state, emptyList())
+                } else {
+                    GameStepResult(
+                        state = state.copy(activeHint = hint.copy(stage = HintStage.EXACT_MOVE)),
+                        events = emptyList()
+                    )
+                }
+            }
             is GameAction.ShowHint -> {
                 if (state.status != GameStatus.IN_PROGRESS) {
                     GameStepResult(state, emptyList())
@@ -70,6 +85,7 @@ object GameEngine {
                     GameStepResult(state.copy(elapsedMs = state.elapsedMs + action.deltaMs), emptyList())
                 }
             }
+            GameAction.Undo -> handleUndo(state)
             GameAction.Revive -> {
                 if (state.status != GameStatus.LOST || state.revived) {
                     GameStepResult(state, emptyList())
@@ -106,7 +122,8 @@ object GameEngine {
                         activeHint = null,
                         status = GameStatus.IN_PROGRESS,
                         lastMistakeCell = null,
-                        lastRevealedCells = emptySet()
+                        lastRevealedCells = emptySet(),
+                        undoHistory = emptyList()
                     ),
                     events = emptyList()
                 )
@@ -115,6 +132,32 @@ object GameEngine {
             is GameAction.Reveal -> handleReveal(state, action.index)
             is GameAction.Chord -> handleChord(state, action.index)
         }
+    }
+
+    private fun handleUndo(state: GameState): GameStepResult {
+        if (!state.canUndo) return GameStepResult(state, emptyList())
+        val entry = state.undoHistory.last()
+        val updated = state.cells.toMutableList()
+        for (diff in entry.diffs) {
+            if (diff.index in updated.indices) {
+                updated[diff.index] = updated[diff.index].copy(
+                    revealed = diff.prevRevealed,
+                    flagged = diff.prevFlagged
+                )
+            }
+        }
+        return GameStepResult(
+            state = state.copy(
+                cells = updated,
+                mistakes = entry.prevMistakes.coerceIn(0, state.maxMistakes),
+                moves = entry.prevMoves.coerceAtLeast(0),
+                activeHint = null,
+                lastMistakeCell = null,
+                lastRevealedCells = emptySet(),
+                undoHistory = state.undoHistory.dropLast(1)
+            ),
+            events = listOf(GameEvent.Undone)
+        )
     }
 
     private fun handleToggleFlag(state: GameState, index: Int): GameStepResult {
@@ -128,10 +171,16 @@ object GameEngine {
         val updated = state.cells.toMutableList()
         updated[index] = cell.copy(flagged = newFlagged)
         val clearHint = if (state.activeHint?.cellIndex == index) null else state.activeHint
+        val undoEntry = UndoEntry(
+            diffs = listOf(CellDiff(index = index, prevRevealed = cell.revealed, prevFlagged = cell.flagged)),
+            prevMistakes = state.mistakes,
+            prevMoves = state.moves
+        )
         return GameStepResult(
             state = state.copy(
                 cells = updated,
-                activeHint = clearHint
+                activeHint = clearHint,
+                undoHistory = (state.undoHistory + undoEntry).takeLast(MAX_UNDO_STEPS)
             ),
             events = listOf(GameEvent.FlagToggled(index, newFlagged))
         )
@@ -153,6 +202,17 @@ object GameEngine {
             val nextStatus = if (lost) GameStatus.LOST else GameStatus.IN_PROGRESS
             val events = mutableListOf<GameEvent>(GameEvent.MistakeMade(index, newMistakes))
             if (lost) events.add(GameEvent.LevelLost)
+            // In Zen mode (unlimited tries), allow undoing accidental cat taps; in Campaign/Daily keep hearts fair.
+            val nextUndo = if (state.mode == GameMode.ZEN) {
+                val entry = UndoEntry(
+                    diffs = listOf(CellDiff(index = index, prevRevealed = false, prevFlagged = false)),
+                    prevMistakes = state.mistakes,
+                    prevMoves = state.moves
+                )
+                (state.undoHistory + entry).takeLast(MAX_UNDO_STEPS)
+            } else {
+                state.undoHistory
+            }
             return GameStepResult(
                 state = state.copy(
                     cells = updated,
@@ -160,7 +220,8 @@ object GameEngine {
                     moves = state.moves + 1,
                     status = nextStatus,
                     lastMistakeCell = index,
-                    activeHint = null
+                    activeHint = null,
+                    undoHistory = nextUndo
                 ),
                 events = events
             )
@@ -168,13 +229,22 @@ object GameEngine {
 
         val updated = state.cells.toMutableList()
         val revealedNow = floodFillReveal(updated, state.size, index)
+        val diffs = revealedNow.map { idx ->
+            CellDiff(index = idx, prevRevealed = false, prevFlagged = false)
+        }
+        val undoEntry = UndoEntry(
+            diffs = diffs,
+            prevMistakes = state.mistakes,
+            prevMoves = state.moves
+        )
         val clearHint = if (state.activeHint?.cellIndex in revealedNow) null else state.activeHint
         val nextBase = state.copy(
             cells = updated,
             moves = state.moves + 1,
             activeHint = clearHint,
             lastMistakeCell = null,
-            lastRevealedCells = revealedNow.toSet()
+            lastRevealedCells = revealedNow.toSet(),
+            undoHistory = (state.undoHistory + undoEntry).takeLast(MAX_UNDO_STEPS)
         )
         val events = mutableListOf<GameEvent>(
             GameEvent.CellsRevealed(revealedNow, floodFill = revealedNow.size > 1)
@@ -201,13 +271,19 @@ object GameEngine {
         if (targets.isEmpty()) return GameStepResult(state, emptyList())
 
         var current = state
+        val initialUndoSize = state.undoHistory.size
         val allEvents = mutableListOf<GameEvent>()
         val combinedRevealed = mutableListOf<Int>()
+        val combinedDiffs = mutableListOf<CellDiff>()
 
         for (t in targets) {
             if (current.status != GameStatus.IN_PROGRESS) break
+            val prevUndoLen = current.undoHistory.size
             val step = handleReveal(current, t)
             current = step.state
+            if (current.undoHistory.size > prevUndoLen) {
+                combinedDiffs.addAll(current.undoHistory.last().diffs)
+            }
             for (ev in step.events) {
                 if (ev is GameEvent.CellsRevealed) {
                     combinedRevealed.addAll(ev.indices)
@@ -219,8 +295,25 @@ object GameEngine {
         if (combinedRevealed.isNotEmpty()) {
             allEvents.add(0, GameEvent.CellsRevealed(combinedRevealed, floodFill = combinedRevealed.size > 1))
         }
+        // Collapse multi-cell chord steps into one atomic Undo step if no non-Zen mistake occurred
+        val baseHistory = state.undoHistory
+        val consolidatedUndo = if (combinedDiffs.isNotEmpty()) {
+            val entry = UndoEntry(
+                diffs = combinedDiffs,
+                prevMistakes = state.mistakes,
+                prevMoves = state.moves
+            )
+            (baseHistory + entry).takeLast(MAX_UNDO_STEPS)
+        } else if (current.undoHistory.size > initialUndoSize) {
+            current.undoHistory
+        } else {
+            baseHistory
+        }
         return GameStepResult(
-            state = current.copy(lastRevealedCells = combinedRevealed.toSet()),
+            state = current.copy(
+                lastRevealedCells = combinedRevealed.toSet(),
+                undoHistory = consolidatedUndo
+            ),
             events = allEvents
         )
     }

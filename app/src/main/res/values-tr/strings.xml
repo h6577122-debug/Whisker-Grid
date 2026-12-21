@@ -23,6 +23,27 @@
     <string name="home_streak_format">%1$d günlük seri</string>
     <string name="home_paws_format">%1$d pati</string>
     <string name="home_yarn_format">%1$d yumak</string>
+    <string name="home_resume_title">Yarım kalan tahta var</string>
+    <string name="home_resume_subtitle">Kaldığın yerden devam et</string>
+    <string name="home_resume_cd">Kayıtlı oyuna devam et</string>
+    <string name="home_avatar_cd">Avatarı özelleştir</string>
+    <string name="home_chapter_chip">Böl. %1$d · %2$s</string>
+    <string name="home_level_heading">Seviye %1$d</string>
+    <string name="home_grid_tier_subtitle">%1$dx%1$d sıcak ızgara · Kademe %2$d</string>
+    <string name="home_chapter_progress">Bölüm ilerlemesi</string>
+    <string name="home_chapter_fraction">%1$d / %2$d</string>
+    <string name="home_zen_tier_cd">Zen kademe %1$d, değiştirmek için dokun</string>
+    <string name="home_zen_tier_badge">K%1$d</string>
+
+    <!-- Chapters -->
+    <string name="chapters_subtitle_format">%2$d seviyeden %1$d tamamlandı · %3$d pati</string>
+    <string name="chapters_jump_next">Sev. %1$d</string>
+    <string name="chapters_badge">BÖL %1$d</string>
+    <string name="chapters_size_tier">%1$dx%1$d · Kademe %2$d</string>
+    <string name="chapters_expand_cd">Bölümü aç</string>
+    <string name="chapters_collapse_cd">Bölümü kapat</string>
+    <string name="chapters_locked_cd">Seviye %1$d kilitli</string>
+    <string name="chapters_boss_cd">Patron seviyesi</string>
 
     <!-- Gameplay -->
     <string name="game_level_title">Seviye %1$d</string>
@@ -37,12 +58,19 @@
     <string name="game_safe_progress">%1$d/%2$d güvenli</string>
     <string name="game_mode_reveal">Aç</string>
     <string name="game_mode_flag">Kedi İşaretle</string>
+    <string name="game_undo">Geri Al</string>
+    <string name="game_undo_cd">Son hamleyi geri al</string>
     <string name="game_hint">İpucu</string>
     <string name="game_hint_free">Ücretsiz</string>
+    <string name="game_hint_free_count">Ücretsiz (%1$d)</string>
     <string name="game_hint_ad_badge">REKL.</string>
+    <string name="game_hint_stage_region">İpucu Vurgusu</string>
+    <string name="game_hint_reveal_exact">Tam Taşı Göster</string>
     <string name="game_hint_limit_reached">Bu tahta için ipucu sınırına ulaşıldı</string>
     <string name="game_hint_unavailable">Şu anda bonus ipucu yok</string>
     <string name="game_hint_none_left">Bu tahtada kalan ipucu yok</string>
+    <string name="game_mistake_callout">%1$s konumunda kedi ürktü · %2$d hak kaldı</string>
+    <string name="game_mistake_callout_zen">%1$s konumunda kedi görüldü</string>
     <string name="game_setting_up">Sıcak taşlar hazırlanıyor…</string>
     <string name="game_sweep_callout">Harika açılış! +%1$d güvenli taş</string>
     <string name="game_ok">Tamam</string>
@@ -54,6 +82,9 @@
     <string name="game_retry">Tekrar Dene</string>
     <string name="game_revive">İkinci Şans</string>
     <string name="game_revive_subtitle">Hatayı temizle ve devam et (1/seviye)</string>
+    <string name="game_revive_unavailable">İkinci Şans videosu şu anda kullanılamıyor</string>
+    <string name="game_peek_board">Tahtaya Bak</string>
+    <string name="game_back_to_results">Sonuçlara Dön</string>
     <string name="game_won_title">Mırıl Mırıl Zafer!</string>
     <string name="game_lost_title">Kediler Ürktü!</string>
     <string name="game_won_subtitle">Tüm güvenli taşlar açıldı</string>
@@ -100,6 +131,9 @@
 
     <!-- Daily -->
     <string name="daily_subtitle">Her UTC günü herkes için aynı deterministik tahta</string>
+    <string name="daily_puzzle_number">Bulmaca #%1$d · UTC %2$s</string>
+    <string name="daily_streak_days">%1$d gün</string>
+    <string name="daily_completed_cd">Tamamlandı</string>
     <string name="daily_play">Bugünün Tahtasını Oyna</string>
     <string name="daily_replay">Bugünün Tahtasını Tekrar Oyna</string>
     <string name="daily_attempts_left">%2$d denemeden %1$d tanesi kaldı</string>
@@ -112,6 +146,9 @@
     <string name="daily_bonus_toast">+%1$d bonus yumak alındı!</string>
     <string name="daily_streak_repaired_toast">Günlük seri onarıldı!</string>
     <string name="daily_ad_unavailable_toast">Ödüllü video şu anda kullanılamıyor</string>
+    <string name="daily_share">Sonucu Paylaş</string>
+    <string name="daily_share_chooser">Günlük Sonucu Paylaş</string>
+    <string name="daily_share_text">Whisker Grid · Bulmaca #%1$d %2$s\n🔥 %3$d günlük seri (%4$s)</string>
 
     <!-- Shop -->
     <string name="shop_title">Kedi Butiği</string>
@@ -120,9 +157,27 @@
     <string name="shop_equipped">Seçili</string>
     <string name="shop_equip">Seç</string>
     <string name="shop_hints_header">İpucu Paketleri</string>
+    <string name="shop_hint_pack_subtitle">Zor tahtalar için kazanılan yumakla ipucu al</string>
     <string name="shop_buy_hint_pack">3 İpucu</string>
     <string name="shop_free_hints_balance">%1$d ücretsiz ipucun var</string>
     <string name="shop_achievements_header">Başarımlar</string>
+
+    <!-- Profile -->
+    <string name="profile_edit_name_cd">Adı düzenle</string>
+    <string name="profile_stat_cleared">Tamamlanan</string>
+    <string name="profile_stat_paws">Pati</string>
+    <string name="profile_stat_cats">Kedi</string>
+    <string name="profile_stat_stickers">Çıkartma</string>
+    <string name="profile_cozy_title">Unvan</string>
+    <string name="profile_sticker_frame">Çerçeve</string>
+    <string name="profile_equipped_frame_cd">Seçili çerçeve</string>
+    <string name="profile_frame_active">Aktif</string>
+    <string name="profile_frame_owned">Sahip</string>
+    <string name="profile_cat_stickers">Kedi Çıkartmaları</string>
+    <string name="profile_rename_title">Profili Yeniden Adlandır</string>
+    <string name="profile_display_name_label">Görünen ad</string>
+    <string name="profile_save">Kaydet</string>
+    <string name="profile_cancel">İptal</string>
 
     <!-- Settings & Privacy -->
     <string name="settings_title">Ayarlar</string>
@@ -130,11 +185,19 @@
     <string name="settings_sound">Ses Efektleri</string>
     <string name="settings_sound_desc">Sıcak kedi mırıltıları ve yumuşak miyavlamalar</string>
     <string name="settings_music">Ortam Sesi</string>
-    <string name="settings_music_desc">Sakin ton tercihi</string>
+    <string name="settings_music_desc">Oynarken yumuşak arka plan müziği</string>
     <string name="settings_haptics">Titreşim</string>
     <string name="settings_haptics_desc">Açma, işaretleme ve kazanmada hafif titreşim</string>
-    <string name="settings_accessibility">Erişilebilirlik</string>
+    <string name="settings_notifications">Günlük Hatırlatıcı</string>
+    <string name="settings_notifications_desc">Yeni tahta hazır olduğunda nazik günlük bildirim</string>
+    <string name="settings_accessibility">Erişilebilirlik ve Ekran</string>
     <string name="settings_dark_mode">Tema</string>
+    <string name="settings_theme_system">Sistem</string>
+    <string name="settings_theme_light">Açık</string>
+    <string name="settings_theme_dark">Koyu</string>
+    <string name="settings_language">Uygulama Dili</string>
+    <string name="settings_language_desc">Dil seç veya cihaz varsayılanını kullan</string>
+    <string name="settings_language_system">Sistem</string>
     <string name="settings_color_blind">Renk Körü Dostu Palet</string>
     <string name="settings_color_blind_desc">Yüksek kontrastlı şekiller ve net renkler</string>
     <string name="settings_reduce_motion">Hareketi Azalt</string>
@@ -160,7 +223,14 @@
     <string name="settings_recent_boards">Son tahtalar</string>
     <string name="settings_recent_paws_format">%1$d pati · %2$s</string>
     <string name="settings_recent_retry">Tekrar</string>
+    <string name="settings_remove_ads_note">Reklam Destekli · Bu sürümde faturalandırma etkin değil</string>
     <string name="settings_version">Whisker Grid v1.0 · Reklam Destekli · IAP Yok</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_daily_name">Günlük Bulmaca Hatırlatıcıları</string>
+    <string name="notification_channel_daily_desc">Yeni günlük tahta geldiğinde günde bir kez hatırlatır</string>
+    <string name="notification_daily_title">Bugünün Whisker Grid tahtası hazır!</string>
+    <string name="notification_daily_body">Yeni bir kedi mantık bulmacası seni bekliyor — serini koru.</string>
 
     <!-- Toasts -->
     <string name="toast_install_id_reset">Yerel kimlik sıfırlandı</string>
@@ -172,4 +242,6 @@
     <string name="toast_not_enough_yarn">Yeterli yumak yok</string>
     <string name="toast_privacy_updated">Gizlilik tercihleri güncellendi</string>
     <string name="toast_privacy_unavailable">Gizlilik seçenekleri bölgenizde gerekli değil</string>
+    <string name="toast_notifications_enabled">Günlük hatırlatıcı ayarlandı!</string>
+    <string name="toast_notifications_denied">Bildirim izni reddedildi</string>
 </resources>

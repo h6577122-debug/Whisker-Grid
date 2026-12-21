@@ -1,5 +1,7 @@
 package com.example
 
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -14,8 +16,11 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -34,10 +39,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,11 +57,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.core.common.LocaleHelper
 import com.example.core.model.GameMode
+import com.example.core.model.GameStatus
 import com.example.feature.chapters.ChaptersScreen
 import com.example.feature.daily.DailyScreen
 import com.example.feature.game.GameViewModel
@@ -81,6 +92,11 @@ enum class AppDestination(
 }
 
 class MainActivity : ComponentActivity() {
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleHelper.wrapContext(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -92,8 +108,11 @@ class MainActivity : ComponentActivity() {
             val gameVm: GameViewModel = viewModel(factory = factory)
 
             val settings by mainVm.settings.collectAsStateWithLifecycle()
+            val settingsLoaded by mainVm.settingsLoaded.collectAsStateWithLifecycle()
             val profile by mainVm.profile.collectAsStateWithLifecycle()
             val daily by mainVm.daily.collectAsStateWithLifecycle()
+            val adEntitlement by mainVm.adEntitlementState.collectAsStateWithLifecycle()
+            val dailyAdLoading by mainVm.dailyAdLoading.collectAsStateWithLifecycle()
             val avgWinMs by mainVm.avgWinDurationMs.collectAsStateWithLifecycle()
             val recentStats by mainVm.recentStats.collectAsStateWithLifecycle()
             val hasSavedGame by mainVm.hasSavedGame.collectAsStateWithLifecycle()
@@ -103,17 +122,33 @@ class MainActivity : ComponentActivity() {
             var previousTab by rememberSaveable { mutableStateOf(AppDestination.HOME) }
             val snackbarHostState = remember { SnackbarHostState() }
 
+            // Restore in-progress puzzle cleanly if Android killed and recreated MainActivity in GAMEPLAY
+            LaunchedEffect(destination) {
+                if (destination == AppDestination.GAMEPLAY) {
+                    gameVm.restoreIfNeededAfterProcessDeath()
+                }
+            }
+
             // W5: Gather UMP consent cleanly after first composition without blocking gameplay
             LaunchedEffect(Unit) {
                 mainVm.gatherInitialConsent(this@MainActivity)
             }
 
-            // W6: Pause/resume timer ticker cleanly when app backgrounds/foregrounds
+            // Sync ambient audio playback with foreground lifecycle and settings toggle once loaded from disk
+            LaunchedEffect(settingsLoaded, settings.musicEnabled) {
+                if (settingsLoaded) {
+                    container.feedback.syncMusicPlayback()
+                }
+            }
+
+            // W6: Pause/resume timer ticker & ambient audio cleanly when app backgrounds/foregrounds
             LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
                 gameVm.onHostLifecycleChanged(inForeground = false)
+                container.feedback.syncMusicPlayback(inForeground = false)
             }
             LifecycleEventEffect(Lifecycle.Event.ON_START) {
                 gameVm.onHostLifecycleChanged(inForeground = true)
+                container.feedback.syncMusicPlayback(inForeground = true)
             }
 
             // W10: Resolve localized ToastMessage resource strings
@@ -134,12 +169,14 @@ class MainActivity : ComponentActivity() {
                 themePreference = settings.themePreference,
                 colorBlindMode = settings.colorBlindMode
             ) {
-                val showBanner = destination in setOf(
-                    AppDestination.HOME,
-                    AppDestination.CHAPTERS,
-                    AppDestination.DAILY,
-                    AppDestination.SHOP
-                ) || (destination == AppDestination.GAMEPLAY && gameUiState.game?.mode != GameMode.ZEN)
+                val showBanner = !adEntitlement.adsRemoved && (
+                    destination in setOf(
+                        AppDestination.HOME,
+                        AppDestination.CHAPTERS,
+                        AppDestination.DAILY,
+                        AppDestination.SHOP
+                    ) || (destination == AppDestination.GAMEPLAY && gameUiState.game?.mode != GameMode.ZEN)
+                )
 
                 WhiskerGridRoot(
                     destination = destination,
@@ -148,9 +185,6 @@ class MainActivity : ComponentActivity() {
                     onSelectTab = { tab ->
                         destination = tab
                         previousTab = tab
-                        if (tab == AppDestination.HOME) {
-                            mainVm.refreshSavedGameFlag()
-                        }
                     },
                     snackbarHostState = snackbarHostState
                 ) { contentModifier ->
@@ -240,9 +274,29 @@ class MainActivity : ComponentActivity() {
                                     daily = daily,
                                     profile = profile,
                                     onPlayDaily = {
-                                        gameVm.startDaily()
-                                        destination = AppDestination.GAMEPLAY
+                                        if (daily.completedToday || daily.attemptsUsed < daily.maxAttempts) {
+                                            gameVm.startDaily()
+                                            destination = AppDestination.GAMEPLAY
+                                        }
                                     },
+                                    onClaimDoubleYarn = { mainVm.claimDoubleDailyYarn(this@MainActivity) },
+                                    onRepairStreak = { mainVm.repairDailyStreakWithAd(this@MainActivity) },
+                                    onShareResult = {
+                                        val shareText = mainVm.buildDailyShareText(this@MainActivity, daily)
+                                        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(Intent.EXTRA_TEXT, shareText)
+                                        }
+                                        runCatching {
+                                            startActivity(
+                                                Intent.createChooser(
+                                                    sendIntent,
+                                                    getString(R.string.daily_share_chooser)
+                                                )
+                                            )
+                                        }
+                                    },
+                                    adLoading = dailyAdLoading,
                                     reduceMotion = settings.reduceMotion,
                                     modifier = contentModifier
                                 )
@@ -257,6 +311,7 @@ class MainActivity : ComponentActivity() {
                                     profile = profile,
                                     daily = daily,
                                     onBuyOrEquipSkin = mainVm::buyOrEquipSkin,
+                                    onBuyHintPack = mainVm::buyHintPack,
                                     reduceMotion = settings.reduceMotion,
                                     modifier = contentModifier
                                 )
@@ -273,6 +328,14 @@ class MainActivity : ComponentActivity() {
                                     onResetInstallId = mainVm::resetInstallId,
                                     onOpenPrivacyOptions = { mainVm.showPrivacyOptions(this@MainActivity) },
                                     onBack = { destination = previousTab },
+                                    adEntitlement = adEntitlement,
+                                    onToggleNotifications = mainVm::setNotificationsEnabled,
+                                    onSelectLanguage = { tag ->
+                                        mainVm.setPreferredLanguage(this@MainActivity, tag)
+                                    },
+                                    onNotificationPermissionDenied = {
+                                        mainVm.setNotificationsEnabled(false)
+                                    },
                                     modifier = contentModifier
                                 )
                             }
@@ -287,17 +350,19 @@ class MainActivity : ComponentActivity() {
                                     onCellLongPress = gameVm::onCellLongPress,
                                     onCellDoubleTap = gameVm::onCellDoubleTap,
                                     onToggleFlagMode = gameVm::toggleFlagMode,
+                                    onUndo = gameVm::undo,
                                     onRequestHint = { gameVm.requestHint(this@MainActivity) },
+                                    onAdvanceHintStage = gameVm::advanceHintStage,
                                     onDismissHint = gameVm::dismissHint,
                                     onDismissStatusBanner = gameVm::dismissStatusBanner,
+                                    onRequestSecondChance = { gameVm.requestSecondChance(this@MainActivity) },
                                     onPauseToggle = gameVm::setPaused,
                                     onRestart = { gameVm.restartLevel(this@MainActivity) },
                                     onNextLevel = { gameVm.nextLevel(this@MainActivity) },
                                     onExitHome = {
-                                        if (gameUiState.game?.status == com.example.core.model.GameStatus.IN_PROGRESS) {
+                                        if (gameUiState.game?.status == GameStatus.IN_PROGRESS) {
                                             gameVm.setPaused(true)
                                         }
-                                        mainVm.refreshSavedGameFlag()
                                         destination = previousTab
                                     },
                                     onAdvanceTutorial = gameVm::advanceFtueStep,
@@ -331,29 +396,71 @@ private fun WhiskerGridRoot(
         AppDestination.SHOP
     )
 
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets.safeDrawing,
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        bottomBar = {
-            Column {
-                if (showBanner) {
-                    UnityBannerAd(
-                        awaitSdkInitialized = awaitAdsInitialized,
-                        modifier = if (!destination.showBottomBar) Modifier.navigationBarsPadding() else Modifier
-                    )
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val useNavRail = maxWidth >= 700.dp
+
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = MaterialTheme.colorScheme.background,
+            contentWindowInsets = WindowInsets.safeDrawing,
+            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            bottomBar = {
+                Column {
+                    if (showBanner) {
+                        UnityBannerAd(
+                            awaitSdkInitialized = awaitAdsInitialized,
+                            modifier = if (!destination.showBottomBar || useNavRail) Modifier.navigationBarsPadding() else Modifier
+                        )
+                    }
+                    if (destination.showBottomBar && !useNavRail) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        NavigationBar(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            contentColor = MaterialTheme.colorScheme.onSurface
+                        ) {
+                            navTabs.forEach { tab ->
+                                val selected = destination == tab
+                                val icon = if (selected) tab.selectedIcon else tab.unselectedIcon
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { onSelectTab(tab) },
+                                    icon = {
+                                        if (icon != null) {
+                                            Icon(
+                                                imageVector = icon,
+                                                contentDescription = stringResource(tab.labelRes)
+                                            )
+                                        }
+                                    },
+                                    label = {
+                                        Text(
+                                            text = stringResource(tab.labelRes),
+                                            style = MaterialTheme.typography.labelSmall
+                                        )
+                                    },
+                                    modifier = Modifier.testTag("nav_${tab.name.lowercase()}")
+                                )
+                            }
+                        }
+                    }
                 }
-                if (destination.showBottomBar) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    NavigationBar(
+            }
+        ) { innerPadding ->
+            if (destination.showBottomBar && useNavRail) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                ) {
+                    NavigationRail(
                         containerColor = MaterialTheme.colorScheme.surface,
-                        contentColor = MaterialTheme.colorScheme.onSurface
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.fillMaxHeight()
                     ) {
                         navTabs.forEach { tab ->
                             val selected = destination == tab
                             val icon = if (selected) tab.selectedIcon else tab.unselectedIcon
-                            NavigationBarItem(
+                            NavigationRailItem(
                                 selected = selected,
                                 onClick = { onSelectTab(tab) },
                                 icon = {
@@ -374,12 +481,16 @@ private fun WhiskerGridRoot(
                             )
                         }
                     }
+                    VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                        content(Modifier.fillMaxSize())
+                    }
+                }
+            } else {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    content(Modifier.padding(innerPadding))
                 }
             }
-        }
-    ) { innerPadding ->
-        Box(modifier = Modifier.fillMaxSize()) {
-            content(Modifier.padding(innerPadding))
         }
     }
 }

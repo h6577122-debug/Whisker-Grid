@@ -36,8 +36,10 @@ data class GameplayUiState(
     val shakeTrigger: Int = 0,
     val rewardedHintsUsedThisLevel: Int = 0,
     val hintAdLoading: Boolean = false,
+    val reviveAdLoading: Boolean = false,
     val statusBannerResId: Int? = null,
-    val ftueStep: Int = 0
+    val ftueStep: Int = 0,
+    val dailyAttemptsExhausted: Boolean = false
 )
 
 class GameViewModel(
@@ -55,6 +57,7 @@ class GameViewModel(
     val elapsedMs: StateFlow<Long> = _elapsedMs.asStateFlow()
 
     private val hintMutex = Mutex()
+    private val reviveMutex = Mutex()
     private val transitioning = AtomicBoolean(false)
     private var loadLevelJob: Job? = null
     private var timerJob: Job? = null
@@ -80,9 +83,19 @@ class GameViewModel(
         stopTimer()
         loadLevelJob?.cancel()
         loadLevelJob = viewModelScope.launch {
+            val daily = container.preferences.dailyFlow.first()
+            if (!daily.completedToday && daily.attemptsUsed >= daily.maxAttempts) {
+                _uiState.value = _uiState.value.copy(
+                    loading = false,
+                    dailyAttemptsExhausted = true,
+                    statusBannerResId = R.string.daily_no_attempts_left
+                )
+                return@launch
+            }
             _uiState.value = GameplayUiState(loading = true)
             val level = container.levelRepository.getDailyLevel(dateKey)
             val state = GameEngine.createState(level, GameMode.DAILY)
+            container.analytics.track(AnalyticsEvent.DailyChallengeStarted(dateKey))
             attachNewGame(state)
         }
     }
@@ -96,6 +109,13 @@ class GameViewModel(
             val level = container.levelRepository.generateZenLevel(currentZenTier)
             val state = GameEngine.createState(level, GameMode.ZEN)
             attachNewGame(state)
+        }
+    }
+
+    fun restoreIfNeededAfterProcessDeath() {
+        val state = _uiState.value
+        if (state.loading && state.game == null && loadLevelJob == null) {
+            resumeSavedGame()
         }
     }
 
@@ -132,7 +152,9 @@ class GameViewModel(
             lastPawsEarned = 0,
             shakeTrigger = 0,
             rewardedHintsUsedThisLevel = 0,
-            ftueStep = 0
+            reviveAdLoading = false,
+            ftueStep = 0,
+            dailyAttemptsExhausted = false
         )
         container.analytics.track(
             AnalyticsEvent.LevelStart(
@@ -174,6 +196,18 @@ class GameViewModel(
 
     fun toggleFlagMode() = dispatch(GameAction.ToggleFlagMode)
 
+    fun undo() {
+        val current = _uiState.value.game ?: return
+        if (!current.canUndo || _uiState.value.paused) return
+        dispatch(GameAction.Undo)
+    }
+
+    fun advanceHintStage() {
+        val current = _uiState.value.game ?: return
+        if (current.activeHint == null || _uiState.value.paused) return
+        dispatch(GameAction.AdvanceHintStage)
+    }
+
     fun dismissHint() = dispatch(GameAction.DismissHint)
 
     fun dismissStatusBanner() {
@@ -181,9 +215,8 @@ class GameViewModel(
     }
 
     /**
-     * Only placement in the entire app that shows a rewarded video ad ([AdPlacement.HINT_REWARDED]).
-     * Every tap on Hint plays a rewarded ad first (when available and within the per-level cap)
-     * and reveals the hint only after the ad finishes with [AdResult.Rewarded].
+     * Uses free hint balance first when available, then falls back to voluntary
+     * rewarded video ([AdPlacement.HINT_REWARDED]) within the per-level cap.
      */
     fun requestHint(activity: Activity? = null) {
         val current = _uiState.value.game ?: return
@@ -200,18 +233,33 @@ class GameViewModel(
                     return@withLock
                 }
 
+                // Consume saved/free hints first so players are never blocked when offline
+                if (container.preferences.consumeFreeHint()) {
+                    val remaining = container.preferences.profileFlow.first().freeHintsRemaining
+                    container.analytics.track(AnalyticsEvent.HintUsed(latest.levelId, "free", remaining))
+                    container.feedback.onHint()
+                    dispatch(GameAction.ShowHint(suggestion))
+                    return@withLock
+                }
+
                 if (_uiState.value.rewardedHintsUsedThisLevel >= MAX_REWARDED_HINTS_PER_LEVEL) {
                     _uiState.value = _uiState.value.copy(statusBannerResId = R.string.game_hint_limit_reached)
                     return@withLock
                 }
 
                 _uiState.value = _uiState.value.copy(hintAdLoading = true, statusBannerResId = null)
+                container.analytics.track(AnalyticsEvent.RewardedAdStarted(AdPlacement.HINT_REWARDED.name))
                 val adResult = try {
                     container.adController.show(AdPlacement.HINT_REWARDED, activity)
                 } finally {
                     _uiState.value = _uiState.value.copy(hintAdLoading = false)
                 }
-                // Preload the next hint ad immediately after an attempt finishes.
+                container.analytics.track(
+                    AnalyticsEvent.RewardedAdCompleted(
+                        placement = AdPlacement.HINT_REWARDED.name,
+                        rewarded = adResult == AdResult.Rewarded
+                    )
+                )
                 viewModelScope.launch { container.adController.preload(AdPlacement.HINT_REWARDED) }
 
                 if (adResult != AdResult.Rewarded) {
@@ -229,6 +277,46 @@ class GameViewModel(
         }
     }
 
+    /**
+     * Voluntary Second Chance revive via [AdPlacement.SECOND_CHANCE_REWARDED] (once per level).
+     * Clears the fatal cat mistake, flags it cleanly, and resumes play.
+     */
+    fun requestSecondChance(activity: Activity? = null) {
+        val current = _uiState.value.game ?: return
+        if (current.status != GameStatus.LOST || current.revived || current.mode == GameMode.ZEN || _uiState.value.reviveAdLoading) {
+            return
+        }
+        viewModelScope.launch {
+            reviveMutex.withLock {
+                val latest = _uiState.value.game ?: return@withLock
+                if (latest.status != GameStatus.LOST || latest.revived) return@withLock
+
+                _uiState.value = _uiState.value.copy(reviveAdLoading = true, statusBannerResId = null)
+                container.analytics.track(AnalyticsEvent.RewardedAdStarted(AdPlacement.SECOND_CHANCE_REWARDED.name))
+                val adResult = try {
+                    container.adController.show(AdPlacement.SECOND_CHANCE_REWARDED, activity)
+                } finally {
+                    _uiState.value = _uiState.value.copy(reviveAdLoading = false)
+                }
+                container.analytics.track(
+                    AnalyticsEvent.RewardedAdCompleted(
+                        placement = AdPlacement.SECOND_CHANCE_REWARDED.name,
+                        rewarded = adResult == AdResult.Rewarded
+                    )
+                )
+                viewModelScope.launch { container.adController.preload(AdPlacement.SECOND_CHANCE_REWARDED) }
+
+                if (adResult != AdResult.Rewarded) {
+                    _uiState.value = _uiState.value.copy(statusBannerResId = R.string.game_revive_unavailable)
+                    return@withLock
+                }
+
+                dispatch(GameAction.Revive)
+                startTimerIfActive()
+            }
+        }
+    }
+
     fun restartLevel(activity: Activity? = null) {
         val current = _uiState.value.game ?: return
         if (!transitioning.compareAndSet(false, true)) return
@@ -238,7 +326,10 @@ class GameViewModel(
                 if (current.status == GameStatus.LOST && current.mode == GameMode.DAILY) {
                     val daily = container.preferences.dailyFlow.first()
                     if (!daily.completedToday && daily.attemptsUsed >= daily.maxAttempts) {
-                        _uiState.value = _uiState.value.copy(statusBannerResId = R.string.daily_no_attempts_left)
+                        _uiState.value = _uiState.value.copy(
+                            dailyAttemptsExhausted = true,
+                            statusBannerResId = R.string.daily_no_attempts_left
+                        )
                         return@launch
                     }
                 }
@@ -258,6 +349,7 @@ class GameViewModel(
                 _uiState.value = _uiState.value.copy(
                     paused = false,
                     rewardedHintsUsedThisLevel = 0,
+                    reviveAdLoading = false,
                     lastPawsEarned = 0,
                     lastYarnEarned = 0,
                     statusBannerResId = null
@@ -360,6 +452,7 @@ class GameViewModel(
                 }
                 is GameEvent.ChordRejected -> container.feedback.onChordRejected()
                 is GameEvent.HintShown -> Unit
+                GameEvent.Undone -> container.feedback.onUndo()
                 GameEvent.Revived -> container.feedback.onRevive()
                 is GameEvent.LevelWon -> handleWin(result.state, ev.paws, ev.yarnReward)
                 GameEvent.LevelLost -> handleLoss(result.state)
@@ -378,6 +471,7 @@ class GameViewModel(
     private fun handleWin(state: GameState, paws: Int, yarnReward: Int) {
         stopTimer()
         saveSnapshotJob?.cancel()
+        container.flushSnapshot(null, 0L)
         val finalElapsed = _elapsedMs.value
         container.feedback.onWin()
         _uiState.value = _uiState.value.copy(
@@ -396,7 +490,7 @@ class GameViewModel(
             )
         )
         viewModelScope.launch {
-            container.preferences.recordLevelWin(
+            val newlyRecorded = container.preferences.recordLevelWin(
                 mode = state.mode,
                 campaignNumber = state.campaignNumber,
                 paws = paws,
@@ -404,6 +498,19 @@ class GameViewModel(
                 hintsUsed = state.hintsUsed,
                 yarnReward = yarnReward
             )
+            if (!newlyRecorded) {
+                _uiState.value = _uiState.value.copy(lastYarnEarned = 0)
+            }
+            if (state.mode == GameMode.DAILY && newlyRecorded) {
+                val daily = container.preferences.dailyFlow.first()
+                container.analytics.track(
+                    AnalyticsEvent.DailyChallengeCompleted(
+                        dateKey = daily.utcDateKey,
+                        streak = daily.currentStreak,
+                        durationMs = finalElapsed
+                    )
+                )
+            }
             container.statsRepository.recordResult(
                 levelId = state.levelId,
                 campaignNumber = state.campaignNumber,
@@ -415,7 +522,6 @@ class GameViewModel(
                 paws = paws,
                 durationMs = finalElapsed
             )
-            container.preferences.saveGameSnapshot(null, 0L)
             if (state.mode != GameMode.ZEN) {
                 container.adController.preload(AdPlacement.LEVEL_COMPLETE_INTERSTITIAL)
             }
@@ -425,6 +531,7 @@ class GameViewModel(
     private fun handleLoss(state: GameState) {
         stopTimer()
         saveSnapshotJob?.cancel()
+        container.flushSnapshot(null, 0L)
         val finalElapsed = _elapsedMs.value
         container.frequencyCapper.recordFail()
         val nearWin = state.revealedSafeCount.toFloat() / state.totalSafeCount.coerceAtLeast(1) >= 0.75f
@@ -439,6 +546,12 @@ class GameViewModel(
         )
         viewModelScope.launch {
             container.preferences.recordLevelLoss(state.mode)
+            if (state.mode == GameMode.DAILY) {
+                val daily = container.preferences.dailyFlow.first()
+                if (!daily.completedToday && daily.attemptsUsed >= daily.maxAttempts) {
+                    _uiState.value = _uiState.value.copy(dailyAttemptsExhausted = true)
+                }
+            }
             container.statsRepository.recordResult(
                 levelId = state.levelId,
                 campaignNumber = state.campaignNumber,
@@ -450,7 +563,6 @@ class GameViewModel(
                 paws = 0,
                 durationMs = finalElapsed
             )
-            container.preferences.saveGameSnapshot(null, 0L)
         }
     }
 

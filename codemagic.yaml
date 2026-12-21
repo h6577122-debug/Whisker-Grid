@@ -19,9 +19,9 @@ workflows:
         script: |
           chmod +x ./gradlew
           echo "sdk.dir=${ANDROID_SDK_ROOT:-$ANDROID_HOME}" > "$CM_BUILD_DIR/local.properties"
-      - name: Run core unit tests and Android Lint
+      - name: Run full unit, Robolectric & UI tests and Android Lint
         script: |
-          ./gradlew :app:testDebugUnitTest --tests "com.example.WhiskerGridEngineTest" --tests "com.example.ExampleUnitTest" :app:lintDebug --console=plain --no-configuration-cache
+          ./gradlew :app:testDebugUnitTest :app:lintDebug --console=plain --no-configuration-cache
       - name: Build debug APK
         script: |
           ./gradlew :app:assembleDebug --console=plain --no-configuration-cache
@@ -57,9 +57,9 @@ workflows:
             echo "Missing release keystore. In Codemagic, add KEYSTORE_BASE64, STORE_PASSWORD, and KEY_PASSWORD (key alias: upload) in Environment variables."
             exit 1
           fi
-      - name: Run unit tests before release build
+      - name: Run full test suite before release build
         script: |
-          ./gradlew :app:testDebugUnitTest --tests "com.example.WhiskerGridEngineTest" --tests "com.example.ExampleUnitTest" --console=plain --no-configuration-cache
+          ./gradlew :app:testDebugUnitTest --console=plain --no-configuration-cache
       - name: Build signed Release AAB & APK
         script: |
           ./gradlew :app:bundleRelease :app:assembleRelease --console=plain --no-configuration-cache

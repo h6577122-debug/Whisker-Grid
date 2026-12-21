@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -51,6 +52,7 @@ fun ShopScreen(
     profile: PlayerProfile,
     daily: DailyState,
     onBuyOrEquipSkin: (CatSkin) -> Unit,
+    onBuyHintPack: () -> Unit = {},
     reduceMotion: Boolean = false,
     modifier: Modifier = Modifier
 ) {
@@ -101,6 +103,69 @@ fun ShopScreen(
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
+                    }
+                }
+            }
+
+            // Hint Refills Card (earned yarn only)
+            Text(
+                text = stringResource(R.string.shop_hints_header),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            Card(
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                        modifier = Modifier.size(46.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.Lightbulb,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.shop_buy_hint_pack),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = stringResource(R.string.shop_free_hints_balance, profile.freeHintsRemaining),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = stringResource(R.string.shop_hint_pack_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Button(
+                        onClick = onBuyHintPack,
+                        enabled = profile.yarn >= HINT_PACK_COST_YARN,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.testTag("shop_buy_hints_button")
+                    ) {
+                        YarnBadge(tint = MaterialTheme.colorScheme.onPrimary, size = 14.dp)
+                        Spacer(Modifier.width(4.dp))
+                        Text(HINT_PACK_COST_YARN.toString())
                     }
                 }
             }
@@ -257,3 +322,5 @@ fun ShopScreen(
         }
     }
 }
+
+private const val HINT_PACK_COST_YARN = 35

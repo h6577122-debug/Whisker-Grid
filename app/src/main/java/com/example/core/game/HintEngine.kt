@@ -3,6 +3,7 @@ package com.example.core.game
 import com.example.core.model.GameState
 import com.example.core.model.HintAction
 import com.example.core.model.HintReason
+import com.example.core.model.HintStage
 import com.example.core.model.HintSuggestion
 import com.example.core.model.SolveTechnique
 
@@ -75,6 +76,11 @@ object HintEngine {
             } else {
                 deduction.catSourceClueIndex ?: deduction.sourceClueIndex
             }
+            val chosenSecondary = if (isSafe) {
+                deduction.safeSecondaryClueIndex ?: deduction.secondaryClueIndex
+            } else {
+                deduction.catSecondaryClueIndex ?: deduction.secondaryClueIndex
+            }
             val chosenClueValue = if (chosenSource != null) {
                 clues[chosenSource]
             } else if (isSafe) {
@@ -108,15 +114,22 @@ object HintEngine {
             } else {
                 chosenClueValue
             }
+            val initialStage = if (chosenSource != null) {
+                HintStage.REGION_CONSTRAINT
+            } else {
+                HintStage.EXACT_MOVE
+            }
             return HintSuggestion(
                 cellIndex = target,
                 action = action,
                 technique = effectiveTechnique,
                 sourceClueIndex = chosenSource,
+                secondaryClueIndex = chosenSecondary,
                 reasonKey = reasonKey,
                 reasonClueValue = chosenClueValue,
                 reasonSecondaryValue = secondaryCount,
-                isLogicalDeduction = true
+                isLogicalDeduction = true,
+                stage = initialStage
             )
         }
 

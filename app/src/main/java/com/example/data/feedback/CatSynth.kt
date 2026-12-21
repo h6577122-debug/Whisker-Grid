@@ -215,6 +215,61 @@ object CatSynth {
     }
 
     /**
+     * Soft downward murmur for undo step feedback.
+     */
+    fun undoSamples(volume: Double = 0.16): ShortArray {
+        val count = (SAMPLE_RATE * 95) / 1000
+        val out = ShortArray(count)
+        var phase = 0.0
+        for (i in 0 until count) {
+            val p = i.toDouble() / count.coerceAtLeast(1)
+            val freq = 480.0 - 170.0 * p
+            phase += 2.0 * PI * freq / SAMPLE_RATE
+            val attack = (p / 0.12).coerceAtMost(1.0)
+            val release = ((1.0 - p) / 0.30).coerceAtMost(1.0)
+            val tone = sin(phase) * 0.72 + sin(phase * 2.0) * 0.22
+            out[i] = toPcm16(tone * attack * release * volume)
+        }
+        return out
+    }
+
+    /**
+     * Seamless integer-cycle warm lo-fi Cmaj9/Fmaj7 harmonic ambient pad loop.
+     * Every frequency completes an exact integer number of cycles across [loopSeconds]
+     * so `AudioTrack.setLoopPoints` wraps with zero click or discontinuity.
+     */
+    fun ambientPadLoopSamples(loopSeconds: Int = 8, volume: Double = 0.07): ShortArray {
+        val sec = loopSeconds.coerceIn(4, 12)
+        val count = SAMPLE_RATE * sec
+        val out = ShortArray(count)
+
+        fun quantizedHz(targetHz: Double): Double {
+            val cycles = kotlin.math.round(targetHz * sec).coerceAtLeast(1.0)
+            return cycles / sec.toDouble()
+        }
+
+        val c3 = quantizedHz(130.81)
+        val g3 = quantizedHz(196.00)
+        val e4 = quantizedHz(329.63)
+        val b4 = quantizedHz(493.88)
+        val d4 = quantizedHz(293.66)
+        val lfoA = 1.0 / sec.toDouble()
+        val lfoB = 2.0 / sec.toDouble()
+
+        for (i in 0 until count) {
+            val t = i.toDouble() / SAMPLE_RATE
+            val swellA = 0.65 + 0.35 * sin(2.0 * PI * lfoA * t)
+            val swellB = 0.55 + 0.45 * sin(2.0 * PI * lfoB * t + PI / 2.0)
+
+            val warmBase = sin(2.0 * PI * c3 * t) * 0.42 + sin(2.0 * PI * g3 * t) * 0.26
+            val chime = (sin(2.0 * PI * e4 * t) * 0.20 + sin(2.0 * PI * d4 * t) * 0.14) * swellA
+            val shimmer = sin(2.0 * PI * b4 * t) * 0.08 * swellB
+            out[i] = toPcm16((warmBase + chime + shimmer) * volume)
+        }
+        return out
+    }
+
+    /**
      * Celebratory happy victory meow blended into a lush cozy purr + music-box chord arpeggio.
      */
     fun winMeowAndPurrSamples(volume: Double = 0.24): ShortArray {
